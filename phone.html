@@ -1,0 +1,1410 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thu thập SĐT khách từ Facebook</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #e9efed; --surface: #ffffff; --ink: #10201e; --muted: #587068;
+    --line: #d3deda; --accent: #0d7a6e; --accent-ink: #ffffff; --soft: #dff1ed;
+    --deep: #0a3a37; --deep-ink: #eaf7f4;
+    --gold: #f6b93b; --gold-ink: #33250a;
+    --err: #b42318; --err-soft: #fde8e6; --mark: #fcd869; --mark-ink: #10201e;
+    --field: #f4f8f7; --avl-bg: 88%; --avl-fg: 26%;
+    --shadow: 0 1px 2px rgba(10,58,55,.06), 0 12px 28px -16px rgba(10,58,55,.28);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0b1312; --surface: #142120; --ink: #e4efec; --muted: #8fa6a1;
+      --line: #243633; --accent: #3cc2b2; --accent-ink: #06201c; --soft: #10312d;
+      --deep: #0f2a28; --deep-ink: #e4efec;
+      --gold: #f2b84b; --gold-ink: #2a1e05;
+      --err: #f97066; --err-soft: #3a1b18; --mark: #6b5a12; --mark-ink: #fff3c4;
+      --field: #1a2928; --avl-bg: 26%; --avl-fg: 82%;
+      --shadow: 0 1px 2px rgba(0,0,0,.3), 0 12px 28px -16px rgba(0,0,0,.6);
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.55 "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
+  }
+
+  /* ---- Tiêu đề ---- */
+  .top { background: var(--deep); color: var(--deep-ink); padding: 30px 0 76px; }
+  .top-in { max-width: 1160px; margin: 0 auto; padding: 0 18px; display: flex; gap: 22px 40px; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; }
+  .top h1 { margin: 0 0 8px; font-size: 29px; line-height: 1.2; font-weight: 800; letter-spacing: -0.02em; }
+  .top p { margin: 0; max-width: 54ch; color: color-mix(in srgb, var(--deep-ink) 74%, transparent); }
+  .stats { display: flex; gap: 12px; }
+  .stat { min-width: 128px; padding: 10px 18px 11px; border-radius: 14px; background: color-mix(in srgb, var(--deep-ink) 9%, transparent); border: 1px solid color-mix(in srgb, var(--deep-ink) 15%, transparent); }
+  .stat b { display: block; font-size: 32px; line-height: 1.1; font-weight: 800; color: var(--gold); font-variant-numeric: tabular-nums; }
+  .stat span { font-size: 13px; color: color-mix(in srgb, var(--deep-ink) 74%, transparent); }
+
+  .wrap { max-width: 1160px; margin: -46px auto 0; padding: 0 18px 72px; position: relative; }
+  .layout { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 22px; align-items: start; }
+  @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } .top h1 { font-size: 24px; } }
+
+  /* ---- Khung bên trái ---- */
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 20px; box-shadow: var(--shadow); }
+  .setup { position: sticky; top: 16px; padding: 0; display: flex; flex-direction: column; max-height: calc(100vh - 32px); overflow: hidden; }
+  .setup-body { padding: 20px 20px 10px; overflow-y: auto; flex: 1 1 auto; min-height: 0; overscroll-behavior: contain; }
+  .gobar { padding: 12px 20px 16px; border-top: 1px solid var(--line); background: var(--surface); }
+  .gobar .full { margin-top: 0; }
+  @media (max-width: 860px) { .setup { position: static; max-height: none; overflow: visible; } .setup-body { overflow: visible; } }
+  .setup h2 { font-size: 16px; font-weight: 700; margin: 0 0 14px; }
+
+  label.f { display: block; font-weight: 600; font-size: 13.5px; margin: 16px 0 6px; }
+  .seg + label.f { margin-top: 0; }
+  #postBox .seg { margin-top: 18px; }
+  .seg { display: flex; gap: 4px; padding: 4px; background: var(--field); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 16px; }
+  .segbtn { flex: 1; border: 0; background: transparent; padding: 8px 6px; border-radius: 9px; color: var(--muted); font-size: 13.5px; }
+  .segbtn:hover:not(:disabled) { color: var(--ink); }
+  .segbtn[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+
+  input[type="text"], input[type="password"], input[type="search"], input[type="number"], input[type="date"], textarea {
+    width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px;
+    background: var(--field); color: var(--ink); font: inherit; color-scheme: light dark;
+  }
+  textarea { resize: vertical; min-height: 92px; }
+  input:focus-visible, textarea:focus-visible { border-color: var(--accent); outline: 2px solid var(--accent); outline-offset: 1px; }
+  button:focus-visible, a:focus-visible, select:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  small.h { display: block; color: var(--muted); font-size: 12.5px; margin-top: 5px; line-height: 1.45; }
+
+  button {
+    font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; padding: 9px 16px; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  button.primary:hover:not(:disabled) { filter: brightness(1.08); }
+  button.danger { color: var(--err); }
+  button.small { padding: 5px 11px; font-size: 13px; font-weight: 500; }
+  button:disabled { opacity: .42; cursor: default; }
+  .full { width: 100%; margin-top: 16px; }
+  .primary.full { padding: 12px 16px; font-size: 15px; box-shadow: 0 6px 16px -8px var(--accent); }
+
+  /* ---- Tab ---- */
+  .tabs { display: flex; gap: 4px; padding: 5px; margin-bottom: 14px; width: fit-content; max-width: 100%; flex-wrap: wrap; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
+  .tab { display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 10px; background: transparent; border: 0; color: var(--muted); }
+  .tab:hover:not(:disabled) { color: var(--ink); }
+  .tab[aria-selected="true"] { background: var(--deep); color: var(--deep-ink); }
+  .count { font-size: 12px; min-width: 24px; padding: 1px 8px; border-radius: 99px; text-align: center; background: var(--soft); color: var(--accent); font-variant-numeric: tabular-nums; }
+  .tab[aria-selected="true"] .count { background: var(--gold); color: var(--gold-ink); }
+
+  #status { margin: 0 0 14px; padding: 11px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--accent); font-size: 14px; box-shadow: var(--shadow); }
+  #status:empty { display: none; }
+  #status.error { border-left-color: var(--err); background: var(--err-soft); color: var(--err); }
+
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+  .toolbar .grow { flex: 1 1 200px; width: auto; }
+  label.chk { display: flex; align-items: center; gap: 8px; font-weight: 500; cursor: pointer; margin-right: auto; }
+  label.chk input { width: 17px; height: 17px; accent-color: var(--accent); }
+
+  /* ---- Danh sách ---- */
+  .list { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; box-shadow: var(--shadow); }
+  .empty { padding: 48px 24px; text-align: center; color: var(--muted); }
+  .item { padding: 14px 18px; border-top: 1px solid var(--line); }
+  .item:first-child { border-top: 0; }
+  .item.cm { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 12px; }
+  .item.reply { margin-left: 30px; border-left: 3px solid var(--accent); background: color-mix(in srgb, var(--soft) 35%, var(--surface)); }
+  .item .head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .item .head b { font-weight: 700; }
+  .item time { color: var(--muted); font-size: 12.5px; }
+  .item p { margin: 3px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .item .foot { display: flex; gap: 8px 14px; align-items: center; flex-wrap: wrap; margin-top: 9px; font-size: 13px; }
+  .item a { color: var(--accent); font-weight: 500; }
+  mark { background: var(--mark); color: var(--mark-ink); padding: 1px 4px; border-radius: 5px; font-weight: 700; }
+  .badge { font-size: 12px; padding: 2px 9px; border-radius: 99px; background: var(--soft); color: var(--accent); font-weight: 600; }
+  .badge.zero { background: var(--field); color: var(--muted); font-weight: 500; }
+  .badge.saved::before { content: ""; display: inline-block; width: 11px; height: 11px; margin-right: 4px; vertical-align: -1px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / contain no-repeat; }
+
+  .av { --h: 200; flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 15px;
+        background: hsl(var(--h) 42% var(--avl-bg)); color: hsl(var(--h) 55% var(--avl-fg)); }
+
+  .phone-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 11px 3px 9px; border-radius: 99px; background: var(--gold); color: var(--gold-ink); font-variant-numeric: tabular-nums; font-weight: 700; letter-spacing: .02em; }
+  .phone-chip::before { content: ""; width: 13px; height: 13px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z'/%3E%3C/svg%3E") center / contain no-repeat; }
+
+  /* ---- Danh sách đã lưu ---- */
+  .lead { display: grid; grid-template-columns: 200px minmax(0, 1fr) auto; gap: 16px; align-items: start; padding: 16px 18px; }
+  @media (max-width: 700px) { .lead { grid-template-columns: 1fr; gap: 8px; } }
+  .lead .num { font-size: 23px; line-height: 1.25; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: .01em; color: var(--accent); }
+  .lead .meta { color: var(--muted); font-size: 12.5px; }
+  .lead .acts { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .lead.done { background: color-mix(in srgb, var(--soft) 45%, var(--surface)); }
+  .lead.done .num { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 2px; }
+  .lead label.chk { margin: 0; font-size: 13px; }
+  .who { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .who .av { width: 26px; height: 26px; font-size: 12px; }
+  .who b { font-weight: 700; }
+  .lead p { margin-top: 5px !important; }
+  .times { font-size: 12.5px; color: var(--muted); }
+  .linkbtn { border: 0; background: none; padding: 0 4px; font-size: 12.5px; font-weight: 500; color: var(--accent); text-decoration: underline; cursor: pointer; }
+  input.nameinput { width: 200px; max-width: 100%; padding: 4px 8px; }
+
+  /* ---- Chọn bài ---- */
+  .pick { display: grid; grid-template-columns: auto 64px minmax(0, 1fr); gap: 14px; align-items: center; cursor: pointer; padding: 12px 18px; }
+  .pick:hover { background: var(--field); }
+  .pick.on { background: var(--soft); box-shadow: inset 4px 0 0 var(--accent); }
+  .pick input { width: 19px; height: 19px; accent-color: var(--accent); }
+  .pick img, .pick .ph { width: 64px; height: 64px; border-radius: 10px; object-fit: cover; background: var(--field); border: 1px solid var(--line); }
+  .pick .ph { display: grid; place-items: center; color: var(--muted); font-size: 12px; }
+  .pick .t { overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-weight: 500; }
+  .pick .m { color: var(--muted); font-size: 12.5px; margin-top: 5px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+  @media (prefers-reduced-motion: no-preference) { button { transition: border-color .15s, filter .15s, background-color .15s; } }
+
+  /* ---- Bản chỉnh: bố cục & điểm nhấn ---- */
+  .stats { align-items: stretch; }
+  .stat b { color: var(--deep-ink); }
+  .stat.todo b { color: var(--gold); }
+  .stat.rs { display: flex; align-items: center; gap: 12px; }
+  .ring { --p: 0; flex: none; width: 46px; height: 46px; border-radius: 50%; position: relative;
+          background: conic-gradient(var(--gold) calc(var(--p) * 1%), color-mix(in srgb, var(--deep-ink) 18%, transparent) 0); }
+  .ring::before { content: ""; position: absolute; inset: 7px; border-radius: 50%; background: var(--deep); }
+  @media (max-width: 560px) { .stats { flex-wrap: wrap; } .stat { min-width: 0; flex: 1 1 120px; } }
+
+  .grp + .grp { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--line); }
+  .grp > h2 { font-size: 14.5px; font-weight: 700; margin: 0 0 12px; }
+  #postBox .seg { margin-top: 0; }
+  #linkBox > label.f:first-child, #pickBox > label.f:first-child, #msgBox > label.f:first-child { margin-top: 0; }
+  #dateBox { margin-top: 16px; }
+  .dates { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .dates label.f { margin-top: 0; }
+  .dates input[type="date"] { padding: 9px 8px; font-size: 14px; }
+  .pw { position: relative; }
+  .pw input { padding-right: 58px; }
+  .pw .linkbtn { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); }
+  .adv summary { cursor: pointer; font-weight: 700; font-size: 14.5px; display: flex; align-items: center; gap: 9px; list-style: none; }
+  .adv summary::-webkit-details-marker { display: none; }
+  .adv summary::before { content: ""; width: 7px; height: 7px; margin: 0 2px 2px 1px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(-45deg); }
+  .adv[open] summary::before { transform: rotate(45deg); margin-bottom: 4px; }
+  .adv input { margin-top: 12px; }
+
+  .sum { display: grid; grid-template-columns: repeat(3, 1fr); margin-bottom: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); overflow: hidden; }
+  .sum > div { padding: 12px 18px; }
+  .sum > div + div { border-left: 1px solid var(--line); }
+  .sum b { display: block; font-size: 26px; line-height: 1.15; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .sum span { font-size: 13px; color: var(--muted); }
+  .sum .hl b { color: var(--accent); }
+  @media (max-width: 520px) { .sum > div { padding: 10px 12px; } .sum b { font-size: 21px; } }
+
+  .start { padding: 44px 24px 42px; }
+  .empty-ico { width: 68px; height: 68px; margin: 0 auto 14px; border-radius: 20px; display: grid; place-items: center; background: var(--soft); color: var(--accent); }
+  .empty h3 { margin: 0 0 4px; font-size: 18px; font-weight: 800; color: var(--ink); }
+  .empty p { margin: 0; }
+  .steps { list-style: none; counter-reset: s; margin: 20px auto 0; padding: 0; display: grid; gap: 10px; width: fit-content; max-width: 100%; text-align: left; }
+  .steps li { counter-increment: s; display: flex; gap: 12px; align-items: center; color: var(--ink); }
+  .steps li::before { content: counter(s); flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 13px; }
+
+  .seg.mini { margin-bottom: 0; }
+  .seg.mini .segbtn { padding: 6px 12px; white-space: nowrap; flex: none; }
+  .tools { justify-content: flex-end; }
+  .tools button { padding: 6px 12px; font-size: 13px; font-weight: 500; }
+
+  .lead { grid-template-columns: 210px minmax(0, 1fr) auto; }
+  @media (max-width: 700px) { .lead { grid-template-columns: 1fr; } }
+  .lead.todo { box-shadow: inset 4px 0 0 var(--gold); }
+  .tog { margin-top: 9px; padding: 4px 12px; font-size: 13px; border-radius: 99px; font-weight: 600; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+  .tog.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .tog.on::before { content: ""; width: 12px; height: 12px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / contain no-repeat; }
+
+  /* ---- Xem đoạn chat ---- */
+  .chatdlg { width: min(560px, 94vw); max-height: 86vh; padding: 0; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+  .chatdlg::backdrop { background: rgba(0,0,0,.45); }
+  .chatdlg[open] { display: flex; flex-direction: column; }
+  .chat-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+  .chat-b { padding: 12px 16px 18px; overflow-y: auto; flex: 1 1 auto; min-height: 120px; }
+  .chat-note { color: var(--muted); font-size: 13px; text-align: center; padding: 18px 0; }
+  .bub { max-width: 82%; width: fit-content; margin: 6px 0; padding: 8px 12px; border-radius: 14px; background: var(--field); border: 1px solid var(--line); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .bub.me { margin-left: auto; background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .bub time { display: block; margin-top: 3px; font-size: 11.5px; opacity: .7; }
+  .bub mark { background: var(--mark); color: var(--mark-ink); border-radius: 3px; padding: 0 2px; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <div>
+      <h1>Thu thập SĐT khách từ Facebook</h1>
+      <p>Lấy comment hoặc tin nhắn của Page, tự lọc ra số điện thoại và lưu thành danh sách để gọi lại. Mỗi số chỉ được lưu một lần.</p>
+    </div>
+    <div class="stats" aria-live="polite">
+      <div class="stat"><b id="stTotal">0</b><span>số đã lưu</span></div>
+      <div class="stat todo"><b id="stTodo">0</b><span>chưa liên hệ</span></div>
+      <div class="stat rs">
+        <div class="ring" id="ring" aria-hidden="true"></div>
+        <div><b id="stDone">0</b><span>đã liên hệ</span></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="layout">
+    <aside class="panel setup">
+      <div class="setup-body">
+        <section class="grp">
+          <h2>Nguồn dữ liệu</h2>
+          <div class="seg" role="group" aria-label="Nguồn dữ liệu">
+            <button type="button" class="segbtn" id="modeC" aria-pressed="true">Comment bài viết</button>
+            <button type="button" class="segbtn" id="modeM" aria-pressed="false">Tin nhắn inbox</button>
+          </div>
+          <label class="f" for="token">Access token</label>
+          <div class="pw">
+            <input type="password" id="token" placeholder="EAAB..." autocomplete="off">
+            <button type="button" class="linkbtn" id="tokToggle" aria-label="Hiện hoặc ẩn token">Hiện</button>
+          </div>
+          <small class="h">Token của Page, lấy ở Graph API Explorer. Tool không lưu token.</small>
+        </section>
+
+        <section class="grp">
+          <h2 id="scopeTitle">Bài viết</h2>
+
+          <div id="postBox">
+            <div class="seg" role="group" aria-label="Cách chọn bài viết">
+              <button type="button" class="segbtn" id="srcL" aria-pressed="true">Dán link</button>
+              <button type="button" class="segbtn" id="srcD" aria-pressed="false">Theo ngày</button>
+              <button type="button" class="segbtn" id="srcP" aria-pressed="false">Chọn bài</button>
+            </div>
+            <div id="linkBox">
+              <label class="f" for="post">Link bài viết hoặc ID</label>
+              <textarea id="post" rows="4" placeholder="Mỗi dòng một link hoặc ID&#10;https://www.facebook.com/reel/123...&#10;https://www.facebook.com/.../posts/456..."></textarea>
+              <small class="h">Dán nhiều bài cùng lúc, mỗi bài một dòng. Nhận link /posts/, /videos/, /reel/, watch/?v=. Link rút gọn /share/ thì dán ID.</small>
+            </div>
+            <div id="pickBox" hidden>
+              <label class="f" for="maxPosts">Số bài tối đa</label>
+              <input type="number" id="maxPosts" min="1" value="50">
+              <small class="h">Bài mới nhất được tải trước. Có thể chọn khoảng ngày bên dưới để thu hẹp.</small>
+            </div>
+          </div>
+
+          <div id="msgBox" hidden>
+            <label class="f" for="maxConv">Số cuộc trò chuyện tối đa</label>
+            <input type="number" id="maxConv" min="1" placeholder="Để trống = quét tất cả">
+            <small class="h">Chỉ lấy tin từ 01/01/2026 trở lại đây, chỉ lấy tin do khách gửi, bỏ qua tin của Page. Quét từ khách nhắn gần nhất trở về trước. Để trống là quét hết hộp thư; điền số (ví dụ 200) thì chỉ lấy chừng đó khách mới nhất.</small>
+            <button type="button" class="full" id="countBtn">Đếm số tin nhắn trong hộp thư</button>
+          </div>
+
+          <div id="dateBox" hidden>
+            <div class="dates">
+              <div><label class="f" for="dFrom">Từ ngày</label><input type="date" id="dFrom"></div>
+              <div><label class="f" for="dTo">Đến ngày</label><input type="date" id="dTo"></div>
+            </div>
+            <small class="h" id="dateHint"></small>
+          </div>
+
+          <div id="pickBtnBox" hidden>
+            <button type="button" class="full" id="loadPosts">Tải danh sách bài</button>
+            <small class="h">Sau khi tải, tick các bài cần lấy ở tab “Bài viết”.</small>
+          </div>
+        </section>
+
+        <details class="grp adv">
+          <summary>Loại trừ SĐT của mình <span class="count" id="exCount">1</span></summary>
+          <input type="text" id="exclude" value="0983969596" placeholder="0983969596, 09xxxxxxxx" aria-label="SĐT loại trừ">
+          <small class="h">Comment chỉ chứa số này sẽ bị bỏ qua. Nhiều số thì cách nhau bằng dấu phẩy.</small>
+        </details>
+      </div>
+      <div class="gobar">
+        <button class="primary full" id="go">Lấy dữ liệu</button>
+      </div>
+    </aside>
+
+    <section>
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" id="tabP" aria-selected="false" aria-controls="viewP" hidden>Bài viết <span class="count" id="cntP">0</span></button>
+        <button class="tab" role="tab" id="tabC" aria-selected="true" aria-controls="viewC">Kết quả <span class="count" id="cntC">0</span></button>
+        <button class="tab" role="tab" id="tabS" aria-selected="false" aria-controls="viewS">Danh sách đã lưu <span class="count" id="cntS">0</span></button>
+      </div>
+
+      <div id="status" role="status" aria-live="polite"></div>
+
+      <div id="viewP" role="tabpanel" hidden>
+        <div class="toolbar">
+          <label class="chk"><input type="checkbox" id="pickAll"> Chọn tất cả</label>
+          <button id="pickWith">Chỉ chọn bài có comment</button>
+          <button class="primary" id="pickGo" disabled>Lấy comment bài đã chọn</button>
+        </div>
+        <div class="list" id="listP"><div class="empty">Chưa có danh sách. Chọn “Chọn bài” ở bên trái rồi bấm “Tải danh sách bài”.</div></div>
+      </div>
+
+      <div id="viewC" role="tabpanel">
+        <div class="sum" id="sum" hidden>
+          <div><b id="sumAll">0</b><span>mục đã lấy</span></div>
+          <div><b id="sumPhone">0</b><span>có số điện thoại</span></div>
+          <div class="hl"><b id="sumNew">0</b><span>số mới, chưa lưu</span></div>
+        </div>
+        <div class="toolbar">
+          <label class="chk"><input type="checkbox" id="onlyPhone" checked> Chỉ hiện mục có SĐT</label>
+          <button class="primary" id="save" disabled>Lưu SĐT vào danh sách</button>
+          <button id="csvC" disabled>CSV</button>
+          <button id="jsonC" disabled>JSON</button>
+        </div>
+        <div class="list" id="listC"><div class="empty">Chưa có dữ liệu. Nhập token rồi bấm “Lấy dữ liệu”.</div></div>
+      </div>
+
+      <div id="viewS" role="tabpanel" hidden>
+        <div class="toolbar">
+          <input type="search" id="q" class="grow" placeholder="Tìm theo số, tên hoặc nội dung" aria-label="Tìm trong danh sách đã lưu">
+          <div class="seg mini" id="leadFilter" role="group" aria-label="Lọc theo trạng thái">
+            <button type="button" class="segbtn" id="fAll" data-f="all" aria-pressed="true">Tất cả</button>
+            <button type="button" class="segbtn" id="fTodo" data-f="todo" aria-pressed="false">Chưa liên hệ</button>
+            <button type="button" class="segbtn" id="fDone" data-f="done" aria-pressed="false">Đã liên hệ</button>
+          </div>
+        </div>
+        <div class="toolbar tools">
+          <button id="csvS">Tải CSV</button>
+          <button id="jsonS">Sao lưu JSON</button>
+          <button id="importBtn">Nhập JSON</button>
+          <input type="file" id="importFile" accept="application/json,.json" hidden>
+          <button class="danger" id="clearAll">Xóa hết</button>
+        </div>
+        <div class="list" id="listS"></div>
+        <small class="h" style="margin-top:10px">Danh sách lưu trong trình duyệt trên máy này. Hãy bấm “Sao lưu JSON” thỉnh thoảng, vì xóa dữ liệu trình duyệt hoặc đổi trình duyệt sẽ mất danh sách.</small>
+      </div>
+    </section>
+  </div>
+</div>
+
+<dialog id="chatDlg" class="chatdlg" aria-labelledby="chatTitle">
+  <div class="chat-h"><b id="chatTitle">Đoạn chat</b><button type="button" class="small" id="chatClose">Đóng</button></div>
+  <div class="chat-b" id="chatBody"></div>
+</dialog>
+
+<script>
+const API = "https://graph.facebook.com/v21.0";
+const KEY = "fbleads:v1";
+const $ = id => document.getElementById(id);
+// Tin nhắn chỉ lấy từ đầu năm 2026 trở lại đây.
+const MSG_MIN_TS = Math.floor(new Date("2026-01-01T00:00:00").getTime() / 1000);
+
+const ICON_CHAT = '<svg viewBox="0 0 48 48" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 8h28a4 4 0 0 1 4 4v18a4 4 0 0 1-4 4H22l-10 8v-8h-2a4 4 0 0 1-4-4V12a4 4 0 0 1 4-4z"/><path d="M17 18h14M17 25h8"/></svg>';
+const START_HTML = '<div class="empty start"><div class="empty-ico">' + ICON_CHAT + '</div><h3>Chưa có dữ liệu</h3><ol class="steps"><li>Dán access token của Page</li><li>Chọn nguồn và phạm vi cần lấy</li><li>Bấm “Lấy dữ liệu”</li></ol></div>';
+const EMPTY_SAVED = '<div class="empty start"><div class="empty-ico">' + ICON_CHAT + '</div><h3>Chưa lưu số nào</h3><p>Lấy dữ liệu ở tab Kết quả, rồi bấm nút Lưu để số xuất hiện ở đây.</p></div>';
+
+let comments = [];   // comment vừa lấy về
+let saved = [];      // danh sách đã lưu, mỗi SĐT một bản ghi
+let postId = "";
+let postLinks = {};  // id bài viết -> link bài viết
+let posts = [];     // danh sách bài để chọn
+let leadFilter = "all";
+let src = "l";       // "l" = dán link, "d" = theo khoảng ngày
+
+/* ---------- Lưu trữ ---------- */
+let dupRemoved = 0;
+// Gộp các bản ghi trùng SĐT (kể cả khác định dạng như +84..., 84..., có dấu cách) thành một.
+function mergeLeads(list) {
+  const map = new Map();
+  for (const r of list) {
+    if (!r || typeof r !== "object") continue;
+    const key = normPhone(String(r.phone || "")) || String(r.phone || "").replace(/\D/g, "");
+    if (!key) continue;
+    const ids = Array.isArray(r.commentIds) ? r.commentIds : (r.commentId ? [r.commentId] : []);
+    const ex = map.get(key);
+    if (!ex) {
+      map.set(key, { ...r, phone: key, commentIds: [...new Set(ids)], count: r.count || 1 });
+      continue;
+    }
+    if ((!ex.name || ex.name === "Ẩn danh") && r.name && r.name !== "Ẩn danh") ex.name = r.name;
+    for (const f of ["userId", "message", "commentTime", "link", "commentId", "postId", "postLink", "kind", "convId", "convLink"]) {
+      if (!ex[f] && r[f]) ex[f] = r[f];
+    }
+    ex.contacted = !!(ex.contacted || r.contacted);
+    for (const id of ids) if (!ex.commentIds.includes(id)) ex.commentIds.push(id);
+    ex.count = ex.commentIds.length || ex.count || 1;
+  }
+  return [...map.values()];
+}
+function loadSaved() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    const data = raw ? JSON.parse(raw) : [];
+    const arr = Array.isArray(data) ? data : [];
+    saved = mergeLeads(arr);
+    dupRemoved = arr.length - saved.length;
+    if (dupRemoved > 0) persist();
+  } catch (e) { saved = []; }
+}
+function persist() {
+  try { localStorage.setItem(KEY, JSON.stringify(saved)); return true; }
+  catch (e) { return false; }
+}
+
+/* ---------- Tiện ích ---------- */
+function focusResults() {
+  if (window.matchMedia("(max-width: 860px)").matches) $("status").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+function setStatus(msg, isErr) {
+  const s = $("status");
+  s.textContent = msg || "";
+  s.className = isErr ? "error" : "";
+}
+function fmtPhone(d) { return d.replace(/^(\d{4})(\d{3})(\d{3})$/, "$1 $2 $3"); }
+function fmtTime(t) {
+  if (!t) return "";
+  try {
+    const d = new Date(String(t).replace(/([+-]\d\d)(\d\d)$/, "$1:$2"));
+    return isNaN(d) ? String(t) : d.toLocaleString("vi-VN");
+  } catch (e) { return String(t); }
+}
+
+// Ảnh đại diện chữ cái: lấy chữ đầu của tên gọi, màu theo tên.
+function avatar(name) {
+  const el = document.createElement("span");
+  el.className = "av";
+  const n = name && name !== "Ẩn danh" ? name.trim() : "";
+  el.textContent = n ? Array.from(n.split(/\s+/).pop())[0].toUpperCase() : "?";
+  let h = 0;
+  for (const ch of n) h = (h * 31 + ch.codePointAt(0)) % 360;
+  el.style.setProperty("--h", n ? h : 200);
+  el.setAttribute("aria-hidden", "true");
+  return el;
+}
+
+function parsePostId(input) {
+  input = input.trim();
+  if (/^\d+_\d+$/.test(input) || /^\d+$/.test(input)) return input;
+  try {
+    const u = new URL(input);
+    const q = u.searchParams;
+    if (q.get("story_fbid") && q.get("id")) return q.get("id") + "_" + q.get("story_fbid");
+    if (q.get("fbid")) return q.get("fbid");
+    if (q.get("v") && /^\d+$/.test(q.get("v"))) return q.get("v");
+    const reel = u.pathname.match(/\/reels?\/(\d+)/);
+    if (reel) return reel[1];
+    const m = u.pathname.match(/\/(?:posts|videos|photos)\/(?:[^/]+\/)?(\d+)/);
+    const page = u.pathname.split("/").filter(Boolean)[0];
+    if (m) return /^\d+$/.test(page || "") ? page + "_" + m[1] : m[1];
+  } catch (e) {}
+  return null;
+}
+
+/* ---------- Nhận diện SĐT ---------- */
+const PHONE_RE = /(?<!\d)(?:\+?84|0)(?:[\s.\-]?\d){9}(?!\d)/g;
+
+function normPhone(raw) {
+  let d = raw.replace(/\D/g, "");
+  if (d.startsWith("84")) d = "0" + d.slice(2);
+  return /^0[2-9]\d{8}$/.test(d) ? d : null;
+}
+function excludedSet() {
+  return new Set(($("exclude").value || "").split(/[,;\n]+/).map(x => {
+    let d = x.replace(/\D/g, "");
+    if (d.startsWith("84")) d = "0" + d.slice(2);
+    return d;
+  }).filter(Boolean));
+}
+function extractPhones(text) {
+  const ex = excludedSet();
+  const found = [];
+  for (const m of (text || "").matchAll(PHONE_RE)) {
+    const n = normPhone(m[0]);
+    if (n && !ex.has(n) && !found.includes(n)) found.push(n);
+  }
+  return found;
+}
+function recomputePhones() { comments.forEach(c => { c.phones = extractPhones(c.message); }); }
+
+/* ---------- Lấy comment ---------- */
+async function fetchAll(id, token, tag) {
+  const fields = "id,from,message,created_time,permalink_url,comment_count,comments.limit(100){id,from,message,created_time,permalink_url}";
+  let url = `${API}/${id}/comments?fields=${encodeURIComponent(fields)}&limit=100&access_token=${encodeURIComponent(token)}`;
+  const all = [];
+  while (url) {
+    const res = await fetch(url);
+    const data = await res.json();
+    if (data.error) throw new Error(data.error.message);
+    for (const c of data.data || []) {
+      all.push({ ...c, level: 0, postId: id, kind: "comment" });
+      for (const r of (c.comments && c.comments.data) || []) all.push({ ...r, level: 1, parent: c.id, postId: id, kind: "comment" });
+    }
+    setStatus(`${tag || ""}Đã lấy ${all.length} comment...`);
+    url = data.paging && data.paging.next;
+  }
+  return all;
+}
+
+async function gj(url) {
+  const res = await fetch(url);
+  const data = await res.json();
+  if (data.error) throw new Error(data.error.message);
+  return data;
+}
+
+function toTs(t) {
+  const d = new Date(String(t || "").replace(/([+-]\d\d)(\d\d)$/, "$1:$2"));
+  return isNaN(d) ? 0 : Math.floor(d.getTime() / 1000);
+}
+function dateRange() {
+  const f = $("dFrom").value, t = $("dTo").value;
+  return {
+    since: f ? Math.floor(new Date(f + "T00:00:00").getTime() / 1000) : 0,
+    until: t ? Math.floor(new Date(t + "T23:59:59").getTime() / 1000) : 0
+  };
+}
+function absUrl(u) { return !u ? "" : /^https?:/i.test(u) ? u : "https://www.facebook.com" + u; }
+function inboxLink(pageId, userId) {
+  return userId ? `https://business.facebook.com/latest/inbox/all?asset_id=${encodeURIComponent(pageId)}&selected_item_id=${encodeURIComponent(userId)}&thread_type=FB_MESSAGE` : "";
+}
+function linkLabel(kind) { return kind === "message" ? "Mở cuộc trò chuyện" : "Mở comment trên Facebook"; }
+// Nút cho tin nhắn: xem đoạn chat ngay trong tool + mở trên Facebook.
+function chatActions(parent, rec) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "linkbtn";
+  b.textContent = "Xem đoạn chat";
+  b.onclick = () => viewChat(rec);
+  parent.appendChild(b);
+  const pid = rec.pageId || (String(rec.postId || "").startsWith("inbox:") ? String(rec.postId).slice(6) : "");
+  if (rec.userId && pid) addLink(parent, inboxLink(pid, rec.userId), "Mở trong Business Suite");
+  if (rec.convLink) addLink(parent, rec.convLink, "Mở trên Messenger");
+}
+async function viewChat(rec) {
+  const token = $("token").value.trim();
+  if (!token) return setStatus("Nhập access token ở bên trái để xem đoạn chat.", true);
+  const dlg = $("chatDlg"), body = $("chatBody");
+  $("chatTitle").textContent = "Đoạn chat" + (rec.name && rec.name !== "Ẩn danh" ? " với " + rec.name : "");
+  body.innerHTML = '<div class="chat-note">Đang tải đoạn chat...</div>';
+  if (!dlg.open) dlg.showModal();
+  try {
+    const tk = encodeURIComponent(token);
+    let convId = rec.convId;
+    if (!convId) {
+      if (!rec.userId) throw new Error("Thiếu ID khách nên không tìm được cuộc trò chuyện.");
+      const d = await gj(`${API}/me/conversations?user_id=${encodeURIComponent(rec.userId)}&fields=id&access_token=${tk}`);
+      convId = d.data && d.data[0] && d.data[0].id;
+      if (!convId) throw new Error("Không tìm thấy cuộc trò chuyện với khách này.");
+    }
+    let pageId = rec.pageId || (String(rec.postId || "").startsWith("inbox:") ? String(rec.postId).slice(6) : "");
+    if (!pageId) pageId = (await gj(`${API}/me?fields=id&access_token=${tk}`)).id;
+    const f = "id,message,from,created_time,attachments{name,mime_type}";
+    let url = `${API}/${convId}/messages?fields=${encodeURIComponent(f)}&limit=100&access_token=${tk}`;
+    let all = [];
+    for (let i = 0; url && i < 5; i++) {
+      const d = await gj(url);
+      all = all.concat(d.data || []);
+      url = d.paging && d.paging.next;
+    }
+    all.sort((a, b) => toTs(a.created_time) - toTs(b.created_time));
+    body.innerHTML = "";
+    if (!all.length) body.innerHTML = '<div class="chat-note">Cuộc trò chuyện trống.</div>';
+    for (const m of all) {
+      const d = document.createElement("div");
+      d.className = "bub" + (m.from && m.from.id === pageId ? " me" : "");
+      const att = ((m.attachments && m.attachments.data) || []).map(a => "[" + (a.name || a.mime_type || "tệp đính kèm") + "]").join(" ");
+      appendWithMarks(d, m.message || att || "(không có nội dung)");
+      const t = document.createElement("time");
+      t.textContent = fmtTime(m.created_time);
+      d.append(t);
+      body.appendChild(d);
+    }
+    if (url) { const n = document.createElement("div"); n.className = "chat-note"; n.textContent = "Chỉ hiển thị 500 tin gần nhất. Bấm “Mở trong Business Suite” để xem đầy đủ."; body.prepend(n); }
+    body.scrollTop = body.scrollHeight;
+  } catch (e) {
+    body.innerHTML = "";
+    const n = document.createElement("div");
+    n.className = "chat-note";
+    n.textContent = "Không tải được đoạn chat: " + e.message;
+    body.appendChild(n);
+  }
+}
+function addLink(parent, href, text) {
+  const a = document.createElement("a");
+  a.href = href;
+  a.target = "_blank";
+  a.rel = "noopener";
+  a.textContent = text;
+  parent.appendChild(a);
+}
+
+// Liệt kê bài đăng của Page (không gồm Reel). max = 0 là không giới hạn.
+async function listPostItems(token, since, until, max) {
+  const tk = encodeURIComponent(token);
+  const range = (since ? `&since=${since}` : "") + (until ? `&until=${until}` : "");
+  const fields = "id,message,created_time,permalink_url,full_picture,comments.summary(true).limit(0)";
+  const items = [];
+  const seen = new Set();
+  let url = `${API}/me/posts?fields=${encodeURIComponent(fields)}&limit=${max ? Math.min(max, 100) : 100}${range}&access_token=${tk}`;
+  while (url && (!max || items.length < max)) {
+    const data = await gj(url);
+    for (const p of data.data || []) {
+      if (max && items.length >= max) break;
+      if (seen.has(p.id)) continue;
+      seen.add(p.id);
+      items.push({
+        id: p.id, link: absUrl(p.permalink_url), time: p.created_time, text: p.message || "",
+        thumb: p.full_picture || "", kind: "post", checked: false,
+        comments: p.comments && p.comments.summary ? p.comments.summary.total_count : null
+      });
+    }
+    setStatus(`Đang tìm bài đăng... ${items.length} bài`);
+    url = data.paging && data.paging.next;
+  }
+  const note = "";
+  items.sort((a, b) => toTs(b.time) - toTs(a.time));
+  if (max && items.length > max) items.length = max;
+  return { items, note };
+}
+
+async function listPosts(token, since, until) {
+  const r = await listPostItems(token, since, until, 0);
+  const found = new Map();
+  for (const it of r.items) found.set(it.id, it.link);
+  return { found, note: r.note };
+}
+
+// Lấy comment của nhiều bài, bỏ trùng theo id comment.
+async function fetchPostsComments(token, ids) {
+  const all = [], seen = new Set(), errs = [];
+  for (let i = 0; i < ids.length; i++) {
+    const tag = ids.length > 1 ? `Bài ${i + 1}/${ids.length}: ` : "";
+    try {
+      for (const c of await fetchAll(ids[i], token, tag)) {
+        if (seen.has(c.id)) continue;
+        seen.add(c.id);
+        all.push(c);
+      }
+    } catch (e) {
+      errs.push(`${ids[i]}: ${e.message}`);
+      if (/rate|limit|too many/i.test(e.message)) { errs.push("Facebook đang giới hạn tốc độ, đã dừng. Đợi vài phút rồi chạy lại phần còn lại."); break; }
+    }
+  }
+  return { all, errs };
+}
+
+// Quét hộp thư Messenger của Page, chỉ giữ tin do khách gửi. since/until là mốc thời gian (giây), 0 = không giới hạn.
+async function fetchMessages(token, maxConv, since, until) {
+  const me = await gj(`${API}/me?fields=id,name&access_token=${encodeURIComponent(token)}`);
+  const pageId = me.id;
+  const fields = "participants,updated_time,message_count,link,messages.limit(25){id,message,from,created_time}";
+  since = Math.max(since || 0, MSG_MIN_TS);   // không lấy tin trước 01/01/2026
+  if (until && until < since) return { pageId, items: [], convs: 0, msgs: 0, err: "" };
+  let url = `${API}/me/conversations?fields=${encodeURIComponent(fields)}&limit=15&access_token=${encodeURIComponent(token)}`;
+  const items = [];
+  let convs = 0, msgs = 0, err = "", stop = false;
+  try {
+    while (url && !stop && (!maxConv || convs < maxConv)) {
+      const data = await gj(url);
+      for (const cv of data.data || []) {
+        if (maxConv && convs >= maxConv) break;
+        // Cuộc trò chuyện sắp xếp mới nhất trước: gặp cuộc cũ hơn mốc "từ ngày" thì dừng hẳn.
+        if (since && toTs(cv.updated_time) < since) { stop = true; break; }
+        convs++;
+        let page = cv.messages, older = false;
+        while (page && !older) {
+          for (const m of page.data || []) {
+            const ts = toTs(m.created_time);
+            if (since && ts < since) { older = true; break; }
+            if (until && ts > until) continue;
+            msgs++;
+            if (m.from && m.from.id === pageId) continue;
+            const cust = ((cv.participants && cv.participants.data) || []).find(p => p.id !== pageId);
+            const uid = (m.from && m.from.id) || (cust && cust.id) || "";
+            items.push({ id: m.id, from: m.from, message: m.message, created_time: m.created_time, permalink_url: inboxLink(pageId, uid), level: 0, convId: cv.id, convLink: absUrl(cv.link), userId: uid, pageId, kind: "message" });
+          }
+          if (older) break;
+          const next = page.paging && page.paging.next;
+          page = next ? await gj(next) : null;
+        }
+        setStatus(`Đã quét ${convs} cuộc trò chuyện, ${msgs} tin nhắn...`);
+      }
+      url = data.paging && data.paging.next;
+    }
+  } catch (e) { err = e.message; }
+  return { pageId, items, convs, msgs, err };
+}
+
+// Tên hiển thị của một comment/tin nhắn: tên tự sửa > tên Facebook trả về > tên đã biết từ SĐT > Ẩn danh.
+let overrideByPhone = new Map();
+function rebuildOverrides() {
+  overrideByPhone = new Map();
+  for (const c of comments) {
+    if (c.nameOverride) for (const ph of c.phones || []) overrideByPhone.set(ph, c.nameOverride);
+  }
+}
+function nameOf(c) {
+  if (c.nameOverride) return c.nameOverride;
+  if (c.from && c.from.name) return c.from.name;
+  for (const ph of c.phones || []) {
+    if (overrideByPhone.has(ph)) return overrideByPhone.get(ph);
+    const r = saved.find(x => x.phone === ph);
+    if (r && r.name && r.name !== "Ẩn danh") return r.name;
+  }
+  return "Ẩn danh";
+}
+
+// Biến chữ tên thành ô nhập. Enter hoặc bấm ra ngoài là lưu, Esc là hủy.
+function startInlineEdit(container, nameEl, editBtn, current, onDone) {
+  const inp = document.createElement("input");
+  inp.type = "text";
+  inp.className = "nameinput";
+  inp.placeholder = "Nhập tên khách";
+  inp.value = !current || current === "Ẩn danh" ? "" : current;
+  let finished = false;
+  const finish = save => {
+    if (finished) return;
+    finished = true;
+    onDone(save ? inp.value.trim() : null);
+  };
+  inp.onkeydown = e => {
+    if (e.key === "Enter") finish(true);
+    else if (e.key === "Escape") finish(false);
+  };
+  inp.onblur = () => finish(true);
+  container.replaceChild(inp, nameEl);
+  editBtn.hidden = true;
+  inp.focus();
+  inp.select();
+}
+
+function visible() {
+  return $("onlyPhone").checked ? comments.filter(c => c.phones.length) : comments;
+}
+
+/* ---------- Hiển thị comment ---------- */
+function appendWithMarks(el, text) {
+  const ex = excludedSet();
+  let last = 0;
+  for (const m of text.matchAll(PHONE_RE)) {
+    const n = normPhone(m[0]);
+    if (!n || ex.has(n)) continue;
+    el.append(text.slice(last, m.index));
+    const mk = document.createElement("mark");
+    mk.textContent = m[0];
+    el.append(mk);
+    last = m.index + m[0].length;
+  }
+  el.append(text.slice(last));
+}
+
+function renderComments() {
+  rebuildOverrides();
+  const list = visible();
+  const box = $("listC");
+  box.innerHTML = "";
+  const withPhone = comments.filter(c => c.phones.length).length;
+  $("cntC").textContent = withPhone;
+  $("save").disabled = withPhone === 0;
+  $("csvC").disabled = $("jsonC").disabled = list.length === 0;
+  const havePhones = new Set(saved.map(r => r.phone));
+  const fresh = new Set();
+  for (const c of comments) for (const ph of c.phones) if (!havePhones.has(ph)) fresh.add(ph);
+  $("sum").hidden = comments.length === 0;
+  $("sumAll").textContent = comments.length;
+  $("sumPhone").textContent = withPhone;
+  $("sumNew").textContent = fresh.size;
+  $("save").textContent = fresh.size ? `Lưu ${fresh.size} số mới` : "Lưu SĐT vào danh sách";
+
+  if (!comments.length) {
+    box.innerHTML = START_HTML;
+    return;
+  }
+  if (!list.length) {
+    box.innerHTML = '<div class="empty">Không có mục nào chứa số điện thoại.</div>';
+    return;
+  }
+  const savedSet = new Set(saved.map(r => r.phone));
+  for (const c of list) {
+    const d = document.createElement("article");
+    d.className = "item" + (c.level ? " reply" : "");
+
+    const head = document.createElement("div");
+    head.className = "head";
+    const name = document.createElement("b");
+    name.textContent = nameOf(c);
+    head.append(name);
+    // Tên do Facebook trả về thì không cần sửa; còn Ẩn danh thì cho tự điền.
+    if (!(c.from && c.from.name)) {
+      const eb = document.createElement("button");
+      eb.type = "button";
+      eb.className = "linkbtn";
+      eb.textContent = "Sửa tên";
+      eb.onclick = () => startInlineEdit(head, name, eb, c.nameOverride || "", v => {
+        if (v !== null) {
+          c.nameOverride = v;
+          if (v) {
+            for (const ph of c.phones) {
+              const rec = saved.find(x => x.phone === ph);
+              if (rec) rec.name = v;
+            }
+            persist();
+          }
+        }
+        renderComments();
+        renderSaved();
+      });
+      head.append(eb);
+    }
+    const t = document.createElement("time");
+    t.textContent = fmtTime(c.created_time);
+    head.append(t);
+
+    const p = document.createElement("p");
+    appendWithMarks(p, c.message || "(không có nội dung)");
+    d.append(head, p);
+
+    const foot = document.createElement("div");
+    foot.className = "foot";
+    for (const ph of c.phones) {
+      const chip = document.createElement("span");
+      chip.className = "phone-chip";
+      chip.textContent = fmtPhone(ph);
+      foot.appendChild(chip);
+      if (savedSet.has(ph)) {
+        const b = document.createElement("span");
+        b.className = "badge saved";
+        b.textContent = "Đã lưu";
+        foot.appendChild(b);
+      }
+    }
+    if (c.kind === "message") chatActions(foot, { userId: c.userId || (c.from && c.from.id) || "", convId: c.convId, convLink: c.convLink, pageId: c.pageId, postId: c.postId, name: nameOf(c) });
+    else if (c.permalink_url) addLink(foot, c.permalink_url, linkLabel(c.kind));
+    const pl = postLinks[c.postId];
+    if (c.kind !== "message" && pl && pl !== c.permalink_url) addLink(foot, pl, "Bài viết gốc");
+    if (foot.childNodes.length) d.appendChild(foot);
+    const bd = document.createElement("div");
+    while (d.firstChild) bd.appendChild(d.firstChild);
+    d.classList.add("cm");
+    d.append(avatar(nameOf(c)), bd);
+    box.appendChild(d);
+  }
+}
+
+/* ---------- Lưu, bỏ trùng theo SĐT ---------- */
+function saveCurrent() {
+  rebuildOverrides();
+  const map = new Map(saved.map(r => [r.phone, r]));
+  let added = 0, dup = 0, named = 0;
+  for (const c of comments) {
+    for (const ph of c.phones) {
+      const ex = map.get(ph);
+      if (!ex) {
+        const r = {
+          phone: ph,
+          name: nameOf(c),
+          userId: c.userId || (c.from && c.from.id) || "",
+          convId: c.convId || "",
+          convLink: c.convLink || "",
+          message: c.message || "",
+          commentTime: c.created_time || "",
+          link: c.permalink_url || "",
+          commentId: c.id,
+          postId: c.postId || postId,
+          postLink: postLinks[c.postId] || "",
+          kind: c.kind || "comment",
+          savedAt: new Date().toISOString(),
+          contacted: false,
+          commentIds: [c.id],
+          count: 1
+        };
+        saved.push(r);
+        map.set(ph, r);
+        added++;
+      } else {
+        dup++;
+        // Số đã lưu từ comment (tên bị ẩn) mà nay có tên thật từ tin nhắn thì bổ sung tên.
+        // Tên đã được sửa tay hoặc đã có sẵn thì không ghi đè.
+        const nm = nameOf(c);
+        if ((!ex.name || ex.name === "Ẩn danh") && nm !== "Ẩn danh") {
+          ex.name = nm;
+          if (c.from && c.from.id) ex.userId = c.from.id;
+          named++;
+        }
+        // Bản ghi cũ chưa có link (vd. quét tin nhắn trước khi có tính năng này) thì bổ sung.
+        if (!ex.userId && (c.userId || (c.from && c.from.id))) ex.userId = c.userId || c.from.id;
+        if (!ex.convId && c.convId) ex.convId = c.convId;
+        if (!ex.convLink && c.convLink) ex.convLink = c.convLink;
+        if (!ex.link && c.permalink_url) { ex.link = c.permalink_url; ex.kind = c.kind || ex.kind; }
+        if (!ex.commentIds.includes(c.id)) {
+          ex.commentIds.push(c.id);
+          ex.count = ex.commentIds.length;
+        }
+      }
+    }
+  }
+  const ok = persist();
+  renderComments();
+  renderSaved();
+  if (!ok) {
+    setStatus("Không ghi được vào bộ nhớ trình duyệt. Hãy bấm “Sao lưu JSON” để giữ danh sách.", true);
+  } else {
+    setStatus(`Đã lưu ${added} số mới, bỏ qua ${dup} số trùng` + (named ? `, bổ sung tên cho ${named} số` : "") + `. Tổng danh sách: ${saved.length} số.`);
+  }
+}
+
+/* ---------- Danh sách đã lưu ---------- */
+function renderSaved() {
+  $("cntS").textContent = saved.length;
+  const todoN = saved.filter(r => !r.contacted).length;
+  const doneN = saved.length - todoN;
+  $("stTotal").textContent = saved.length;
+  $("stTodo").textContent = todoN;
+  $("stDone").textContent = doneN;
+  $("ring").style.setProperty("--p", saved.length ? Math.round(doneN / saved.length * 100) : 0);
+  $("fAll").textContent = `Tất cả ${saved.length}`;
+  $("fTodo").textContent = `Chưa liên hệ ${todoN}`;
+  $("fDone").textContent = `Đã liên hệ ${doneN}`;
+  const box = $("listS");
+  box.innerHTML = "";
+  const q = $("q").value.trim().toLowerCase();
+  const qd = q.replace(/\D/g, "");
+  const rows = saved.filter(r =>
+    (leadFilter === "all" || (leadFilter === "done") === !!r.contacted) &&
+    (!q ||
+      (qd && r.phone.includes(qd)) ||
+      (r.name || "").toLowerCase().includes(q) ||
+      (r.message || "").toLowerCase().includes(q)));
+  $("csvS").disabled = $("jsonS").disabled = $("clearAll").disabled = saved.length === 0;
+
+  if (!saved.length) {
+    box.innerHTML = EMPTY_SAVED;
+    return;
+  }
+  if (!rows.length) {
+    box.innerHTML = '<div class="empty">Không tìm thấy kết quả.</div>';
+    return;
+  }
+  for (const r of rows) {
+    const d = document.createElement("article");
+    d.className = "item lead " + (r.contacted ? "done" : "todo");
+
+    const num = document.createElement("div");
+    const n = document.createElement("div");
+    n.className = "num";
+    n.textContent = fmtPhone(r.phone);
+    const tm = document.createElement("div");
+    tm.className = "times";
+    tm.textContent = r.count > 1 ? `Xuất hiện ${r.count} lần` : "Xuất hiện 1 lần";
+    num.append(n, tm);
+
+    const body = document.createElement("div");
+    const nm = document.createElement("div");
+    const nameEl = document.createElement("b");
+    nameEl.textContent = r.name || "Ẩn danh";
+    const editBtn = document.createElement("button");
+    editBtn.type = "button";
+    editBtn.className = "linkbtn";
+    editBtn.textContent = "Sửa tên";
+    editBtn.onclick = () => startInlineEdit(nm, nameEl, editBtn, r.name, v => {
+      if (v !== null) {
+        r.name = v || "Ẩn danh";
+        persist();
+      }
+      renderSaved();
+      renderComments();
+    });
+    const when = document.createElement("span");
+    when.className = "meta";
+    when.textContent = fmtTime(r.commentTime);
+    nm.className = "who";
+    nm.append(avatar(r.name), nameEl, editBtn, when);
+    const msg = document.createElement("p");
+    msg.style.margin = "2px 0 0";
+    msg.style.whiteSpace = "pre-wrap";
+    msg.style.overflowWrap = "anywhere";
+    msg.textContent = r.message;
+    body.append(nm, msg);
+    const lk = document.createElement("div");
+    lk.className = "foot";
+    const isMsg = r.kind === "message" || String(r.postId).startsWith("inbox:");
+    if (isMsg) chatActions(lk, r);
+    else if (r.link) addLink(lk, r.link, linkLabel(r.kind || "comment"));
+    if (r.postLink && r.postLink !== r.link) addLink(lk, r.postLink, "Bài viết gốc");
+    if (lk.childNodes.length) body.appendChild(lk);
+
+    const acts = document.createElement("div");
+    acts.className = "acts";
+    const tg = document.createElement("button");
+    tg.type = "button";
+    tg.className = "tog" + (r.contacted ? " on" : "");
+    tg.setAttribute("aria-pressed", !!r.contacted);
+    tg.textContent = r.contacted ? "Đã liên hệ" : "Đánh dấu đã liên hệ";
+    tg.onclick = () => { r.contacted = !r.contacted; persist(); renderSaved(); };
+    num.append(tg);
+    const copy = document.createElement("button");
+    copy.className = "small";
+    copy.textContent = "Copy số";
+    copy.onclick = async () => {
+      try { await navigator.clipboard.writeText(r.phone); copy.textContent = "Đã copy"; }
+      catch (e) { copy.textContent = r.phone; }
+      setTimeout(() => { copy.textContent = "Copy số"; }, 1400);
+    };
+    const del = document.createElement("button");
+    del.className = "small danger";
+    del.textContent = "Xóa";
+    del.onclick = () => {
+      saved = saved.filter(x => x.phone !== r.phone);
+      persist();
+      renderSaved();
+      renderComments();
+    };
+    acts.append(copy, del);
+
+    d.append(num, body, acts);
+    box.appendChild(d);
+  }
+}
+
+/* ---------- Xuất / nhập ---------- */
+function download(name, text, type) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+function cell(v) {
+  let t = String(v == null ? "" : v);
+  if (/^[=+\-@\t\r]/.test(t)) t = "'" + t;
+  return '"' + t.replace(/"/g, '""') + '"';
+}
+// Excel bỏ số 0 đầu của SĐT, nên ghi dưới dạng ="0948..." để giữ nguyên.
+function phoneCell(t) { return '"=""' + t + '"""'; }
+function toCSV(rows) { return "\ufeff" + rows.join("\n"); }
+function stamp() { return new Date().toISOString().slice(0, 10); }
+
+$("csvC").onclick = () => {
+  const rows = [["id", "cap", "nguoi_comment", "thoi_gian", "noi_dung", "sdt", "link", "bai_viet"].map(cell).join(",")];
+  for (const c of visible()) {
+    const ph = c.phones.length === 1 ? phoneCell(c.phones[0]) : cell(c.phones.join(" | "));
+    rows.push([cell(c.id), cell(c.level ? "reply" : "comment"), cell(nameOf(c)), cell(c.created_time), cell(c.message), ph, cell(c.permalink_url), cell(postLinks[c.postId] || c.postId || "")].join(","));
+  }
+  download(`comments-${stamp()}.csv`, toCSV(rows), "text/csv");
+};
+$("jsonC").onclick = () => download(`comments-${stamp()}.json`, JSON.stringify(visible(), null, 2), "application/json");
+
+$("csvS").onclick = () => {
+  const rows = [["sdt", "ten", "id_nguoi_comment", "noi_dung", "thoi_gian_comment", "link", "so_lan_xuat_hien", "da_lien_he", "ngay_luu", "bai_viet"].map(cell).join(",")];
+  for (const r of saved) {
+    rows.push([phoneCell(r.phone), cell(r.name), cell(r.userId), cell(r.message), cell(r.commentTime), cell(r.link), cell(r.count), cell(r.contacted ? "Rồi" : "Chưa"), cell(r.savedAt), cell(r.postId)].join(","));
+  }
+  download(`danh-sach-sdt-${stamp()}.csv`, toCSV(rows), "text/csv");
+};
+$("jsonS").onclick = () => download(`danh-sach-sdt-${stamp()}.json`, JSON.stringify(saved, null, 2), "application/json");
+
+$("importBtn").onclick = () => $("importFile").click();
+$("importFile").onchange = async e => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    if (!Array.isArray(data)) throw new Error("File không đúng định dạng.");
+    const have = new Set(saved.map(r => r.phone));
+    let added = 0;
+    for (const r of data) {
+      const ph = r && typeof r.phone === "string" ? normPhone(r.phone) : null;
+      if (!ph || have.has(ph)) continue;
+      saved.push({
+        phone: ph, name: r.name || "Ẩn danh", userId: r.userId || "", message: r.message || "",
+        commentTime: r.commentTime || "", link: r.link || "", commentId: r.commentId || "",
+        postId: r.postId || "", postLink: r.postLink || "", kind: r.kind || "", convId: r.convId || "", convLink: r.convLink || "", savedAt: r.savedAt || new Date().toISOString(),
+        contacted: !!r.contacted, commentIds: Array.isArray(r.commentIds) ? r.commentIds : [], count: r.count || 1
+      });
+      have.add(ph);
+      added++;
+    }
+    persist();
+    renderSaved();
+    renderComments();
+    setStatus(`Đã nhập ${added} số mới, bỏ qua ${data.length - added} bản ghi trùng hoặc không hợp lệ.`);
+  } catch (err) {
+    setStatus("Không đọc được file: " + err.message, true);
+  }
+};
+
+$("clearAll").onclick = () => {
+  if (!confirm(`Xóa toàn bộ ${saved.length} số đã lưu? Không hoàn tác được.`)) return;
+  saved = [];
+  persist();
+  renderSaved();
+  renderComments();
+  setStatus("Đã xóa toàn bộ danh sách.");
+};
+
+/* ---------- Sự kiện ---------- */
+function showTab(which) {
+  for (const k of ["C", "S", "P"]) {
+    const on = k.toLowerCase() === which;
+    $("tab" + k).setAttribute("aria-selected", on);
+    $("view" + k).hidden = !on;
+  }
+}
+$("tabC").onclick = () => showTab("c");
+$("tabS").onclick = () => showTab("s");
+$("tabP").onclick = () => showTab("p");
+
+let mode = "c";
+function updateSource() {
+  const pick = mode === "c" && src === "p";
+  $("postBox").hidden = mode === "m";
+  $("msgBox").hidden = mode === "c";
+  $("linkBox").hidden = src !== "l";
+  $("pickBox").hidden = !pick;
+  $("pickBtnBox").hidden = !pick;
+  $("dateBox").hidden = !(mode === "m" || src !== "l");
+  $("tabP").hidden = !pick;
+  $("scopeTitle").textContent = mode === "m" ? "Hộp thư" : "Bài viết";
+  if (!pick && !$("viewP").hidden) showTab("c");
+  $("dateHint").textContent = mode === "m"
+    ? "Tin nhắn luôn chỉ lấy từ 01/01/2026 trở lại đây. Có thể chọn khoảng hẹp hơn (theo giờ máy bạn)."
+    : src === "p"
+      ? "Không bắt buộc. Điền để chỉ liệt kê bài đăng trong khoảng này."
+      : "Tool tìm tất cả bài đăng của Page trong khoảng này rồi lấy comment từng bài. Có thể chỉ điền một đầu.";
+}
+function setMode(m) {
+  mode = m;
+  $("modeC").setAttribute("aria-pressed", m === "c");
+  $("modeM").setAttribute("aria-pressed", m === "m");
+  updateSource();
+}
+function setSrc(v) {
+  src = v;
+  $("srcL").setAttribute("aria-pressed", v === "l");
+  $("srcD").setAttribute("aria-pressed", v === "d");
+  $("srcP").setAttribute("aria-pressed", v === "p");
+  updateSource();
+}
+$("modeC").onclick = () => setMode("c");
+$("modeM").onclick = () => setMode("m");
+$("srcL").onclick = () => setSrc("l");
+$("srcD").onclick = () => setSrc("d");
+$("srcP").onclick = () => setSrc("p");
+
+$("go").onclick = async () => {
+  const token = $("token").value.trim();
+  if (!token) return setStatus("Chưa nhập access token.", true);
+  const { since, until } = dateRange();
+  if (since && until && since > until) return setStatus("“Từ ngày” phải trước hoặc bằng “Đến ngày”.", true);
+
+  let ids = [];
+  const skipped = [];
+  const links = {};
+  if (mode === "c" && src === "l") {
+    const seen = new Set();
+    for (const tok of $("post").value.split(/[\s,]+/).filter(Boolean)) {
+      const id = parsePostId(tok);
+      if (!id) { skipped.push(tok); continue; }
+      if (!seen.has(id)) {
+        seen.add(id);
+        ids.push(id);
+        if (/^https?:/i.test(tok)) links[id] = tok;
+      }
+    }
+    if (!ids.length) return setStatus("Không nhận ra link hoặc ID bài viết nào. Hãy dán ID dạng số hoặc PAGEID_POSTID, mỗi bài một dòng.", true);
+  } else if (mode === "c" && src === "p") {
+    for (const p of posts) {
+      if (!p.checked) continue;
+      ids.push(p.id);
+      if (p.link) links[p.id] = p.link;
+    }
+    if (!ids.length) return setStatus("Chưa chọn bài nào. Bấm “Tải danh sách bài”, rồi tick các bài cần lấy.", true);
+  } else if (mode === "c" && !since && !until) {
+    return setStatus("Hãy chọn ít nhất một ngày (Từ ngày hoặc Đến ngày).", true);
+  }
+
+  $("go").disabled = true;
+  try {
+    if (mode === "m") {
+      if (until && until < MSG_MIN_TS) return setStatus("Tool chỉ lấy tin nhắn từ 01/01/2026 trở lại đây. Hãy chọn “Đến ngày” từ 2026.", true);
+      setStatus("Đang quét hộp thư (từ 01/01/2026)...");
+      const max = parseInt($("maxConv").value, 10) || 0;
+      const r = await fetchMessages(token, max, since, until);
+      postId = "inbox:" + r.pageId;
+      postLinks = {};
+      comments = r.items;
+      recomputePhones();
+      renderComments();
+      showTab("c");
+      const n = comments.filter(c => c.phones.length).length;
+      const base = `Từ 01/01/2026: đã quét ${r.convs} cuộc trò chuyện, ${r.msgs} tin nhắn, có ${n} tin của khách chứa SĐT.`;
+      setStatus(r.err ? `${base} Dừng giữa chừng vì lỗi: ${r.err}` : base, !!r.err);
+    } else {
+      let note = "";
+      if (src === "d") {
+        setStatus("Đang tìm bài đăng của Page trong khoảng ngày...");
+        const r = await listPosts(token, since, until);
+        ids = [...r.found.keys()];
+        for (const [k, v] of r.found) if (v) links[k] = v;
+        note = r.note;
+        if (!ids.length) {
+          comments = [];
+          renderComments();
+          return setStatus("Không có bài đăng nào trong khoảng ngày này." + (note ? " " + note : ""));
+        }
+      }
+      postLinks = links;
+      postId = ids[0] || "";
+      const r = await fetchPostsComments(token, ids);
+      comments = r.all;
+      recomputePhones();
+      renderComments();
+      showTab("c");
+      const n = comments.filter(c => c.phones.length).length;
+      let msg = `Xong: ${ids.length} bài, ${comments.length} comment, trong đó ${n} comment có SĐT.`;
+      if (skipped.length) msg += ` Bỏ qua ${skipped.length} dòng không nhận ra.`;
+      if (note) msg += " " + note;
+      if (r.errs.length) msg += ` Có lỗi: ${r.errs.slice(0, 3).join(" | ")}`;
+      setStatus(msg, r.errs.length > 0 && !comments.length);
+    }
+  } catch (e) {
+    setStatus("Lỗi: " + e.message, true);
+  } finally {
+    $("go").disabled = false;
+    focusResults();
+  }
+};
+
+$("countBtn").onclick = async () => {
+  const token = $("token").value.trim();
+  if (!token) return setStatus("Chưa nhập access token.", true);
+  $("countBtn").disabled = true;
+  $("go").disabled = true;
+  setStatus("Đang đếm...");
+  let url = `${API}/me/conversations?fields=message_count,updated_time&limit=100&access_token=${encodeURIComponent(token)}`;
+  let convs = 0, msgs = 0, newest = "", oldest = "", err = "";
+  try {
+    while (url) {
+      const data = await gj(url);
+      for (const c of data.data || []) {
+        convs++;
+        msgs += c.message_count || 0;
+        const t = c.updated_time || "";
+        if (t && (!newest || t > newest)) newest = t;
+        if (t && (!oldest || t < oldest)) oldest = t;
+      }
+      setStatus(`Đang đếm... ${convs} cuộc trò chuyện`);
+      url = data.paging && data.paging.next;
+    }
+  } catch (e) { err = e.message; }
+  const range = convs ? ` Gần nhất: ${fmtTime(newest)}. Cũ nhất: ${fmtTime(oldest)}.` : "";
+  setStatus(`Hộp thư có ${convs} cuộc trò chuyện (mỗi cuộc là một khách), tổng ${msgs} tin nhắn gồm cả tin của Page.${range}` + (err ? ` Dừng giữa chừng vì lỗi: ${err}` : ""), !!err);
+  $("countBtn").disabled = false;
+  $("go").disabled = false;
+};
+
+function renderPosts() {
+  const box = $("listP");
+  box.innerHTML = "";
+  const sel = posts.filter(p => p.checked).length;
+  $("cntP").textContent = sel;
+  $("pickGo").disabled = sel === 0;
+  $("pickAll").checked = posts.length > 0 && sel === posts.length;
+  $("pickAll").indeterminate = sel > 0 && sel < posts.length;
+  $("pickAll").disabled = $("pickWith").disabled = posts.length === 0;
+  if (!posts.length) {
+    box.innerHTML = '<div class="empty">Không có bài nào. Thử đổi khoảng ngày hoặc tải lại.</div>';
+    return;
+  }
+  for (const p of posts) {
+    const row = document.createElement("label");
+    row.className = "item pick" + (p.checked ? " on" : "");
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = p.checked;
+    cb.onchange = () => { p.checked = cb.checked; renderPosts(); };
+    let th;
+    if (p.thumb) {
+      th = document.createElement("img");
+      th.src = p.thumb;
+      th.alt = "";
+      th.loading = "lazy";
+      th.onerror = () => { const ph = document.createElement("div"); ph.className = "ph"; ph.textContent = "Bài"; th.replaceWith(ph); };
+    } else {
+      th = document.createElement("div");
+      th.className = "ph";
+      th.textContent = "Bài";
+    }
+    const body = document.createElement("div");
+    const t = document.createElement("div");
+    t.className = "t";
+    t.textContent = p.text || "(không có chữ)";
+    const m = document.createElement("div");
+    m.className = "m";
+    const tm = document.createElement("time");
+    tm.textContent = fmtTime(p.time);
+    m.append(tm);
+    if (p.comments !== null) {
+      const c = document.createElement("span");
+      c.className = "badge" + (p.comments ? "" : " zero");
+      c.textContent = p.comments + " comment";
+      m.append(c);
+    }
+    if (p.link) {
+      const a = document.createElement("a");
+      a.href = p.link;
+      a.target = "_blank";
+      a.rel = "noopener";
+      a.textContent = "Mở bài";
+      m.append(a);
+    }
+    body.append(t, m);
+    row.append(cb, th, body);
+    box.appendChild(row);
+  }
+}
+$("pickAll").onchange = () => { const v = $("pickAll").checked; posts.forEach(p => { p.checked = v; }); renderPosts(); };
+$("pickWith").onclick = () => { posts.forEach(p => { p.checked = (p.comments || 0) > 0; }); renderPosts(); };
+$("pickGo").onclick = () => { setSrc("p"); $("go").click(); };
+$("loadPosts").onclick = async () => {
+  const token = $("token").value.trim();
+  if (!token) return setStatus("Chưa nhập access token.", true);
+  const { since, until } = dateRange();
+  if (since && until && since > until) return setStatus("“Từ ngày” phải trước hoặc bằng “Đến ngày”.", true);
+  const max = parseInt($("maxPosts").value, 10) || 50;
+  $("loadPosts").disabled = true;
+  $("go").disabled = true;
+  try {
+    const r = await listPostItems(token, since, until, max);
+    posts = r.items;
+    renderPosts();
+    showTab("p");
+    setStatus(`Đã tải ${posts.length} bài. Tick các bài cần lấy rồi bấm “Lấy comment bài đã chọn”.` + (r.note ? " " + r.note : ""));
+  } catch (e) {
+    setStatus("Lỗi: " + e.message, true);
+  } finally {
+    $("loadPosts").disabled = false;
+    $("go").disabled = false;
+    focusResults();
+  }
+};
+
+$("onlyPhone").onchange = renderComments;
+$("exclude").oninput = () => { if (comments.length) { recomputePhones(); renderComments(); } };
+$("save").onclick = saveCurrent;
+$("q").oninput = renderSaved;
+
+document.querySelectorAll("#leadFilter .segbtn").forEach(b => {
+  b.onclick = () => {
+    leadFilter = b.dataset.f;
+    document.querySelectorAll("#leadFilter .segbtn").forEach(x => x.setAttribute("aria-pressed", x === b));
+    renderSaved();
+  };
+});
+$("chatClose").onclick = () => $("chatDlg").close();
+$("chatDlg").addEventListener("click", e => { if (e.target === $("chatDlg")) $("chatDlg").close(); });
+$("tokToggle").onclick = () => {
+  const show = $("token").type === "password";
+  $("token").type = show ? "text" : "password";
+  $("tokToggle").textContent = show ? "Ẩn" : "Hiện";
+};
+function updateExCount() { $("exCount").textContent = excludedSet().size; }
+$("exclude").addEventListener("input", updateExCount);
+
+loadSaved();
+updateExCount();
+updateSource();
+renderComments();
+renderSaved();
+if (dupRemoved > 0) setStatus(`Đã gộp ${dupRemoved} bản ghi trùng SĐT. Danh sách hiện có ${saved.length} số, mỗi số một lần.`);
+</script>
+</body>
+</html>

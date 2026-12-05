@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thu thập SĐT từ comment Facebook</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #edf1f0; --surface: #ffffff; --ink: #14211f; --muted: #5b6b68;
+    --line: #d5dedb; --accent: #0f766e; --accent-ink: #ffffff; --soft: #dcf0ec;
+    --err: #b42318; --err-soft: #fde8e6; --ok-soft: #dcf0ec; --mark: #fde68a; --mark-ink: #14211f;
+    --field: #f6f9f8;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0e1514; --surface: #162120; --ink: #e5eeec; --muted: #93a6a2;
+      --line: #263632; --accent: #3cc2b2; --accent-ink: #06201c; --soft: #11332f;
+      --err: #f97066; --err-soft: #3a1b18; --ok-soft: #11332f; --mark: #6b5a12; --mark-ink: #fff3c4;
+      --field: #1b2a28;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.55 "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 28px 18px 72px; }
+  header h1 { font-size: 24px; line-height: 1.25; margin: 0 0 4px; font-weight: 700; letter-spacing: -0.01em; }
+  header p { margin: 0 0 22px; color: var(--muted); max-width: 62ch; }
+
+  .layout { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 20px; align-items: start; }
+  @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
+
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+  .setup { position: sticky; top: 16px; }
+  @media (max-width: 860px) { .setup { position: static; } }
+  .setup h2 { font-size: 15px; margin: 0 0 12px; }
+
+  label.f { display: block; font-weight: 600; font-size: 13.5px; margin: 14px 0 5px; }
+  label.f:first-of-type { margin-top: 0; }
+  input[type="text"], input[type="password"], input[type="search"] {
+    width: 100%; padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--field); color: var(--ink); font: inherit;
+  }
+  input:focus-visible, button:focus-visible, a:focus-visible, select:focus-visible, summary:focus-visible {
+    outline: 2px solid var(--accent); outline-offset: 2px;
+  }
+  small.h { display: block; color: var(--muted); font-size: 12.5px; margin-top: 4px; line-height: 1.45; }
+
+  button {
+    font: inherit; font-weight: 600; cursor: pointer; padding: 9px 15px; border-radius: 8px;
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  button.primary:hover:not(:disabled) { filter: brightness(1.06); }
+  button.danger { color: var(--err); }
+  button.small { padding: 5px 10px; font-size: 13px; font-weight: 500; }
+  button:disabled { opacity: .45; cursor: default; }
+  .full { width: 100%; margin-top: 16px; }
+
+  .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+  .tab {
+    display: flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 9px;
+    background: transparent; border: 1px solid transparent; color: var(--muted);
+  }
+  .tab[aria-selected="true"] { background: var(--surface); border-color: var(--line); color: var(--ink); }
+  .count {
+    font-size: 12px; min-width: 22px; padding: 1px 7px; border-radius: 99px; text-align: center;
+    background: var(--soft); color: var(--accent);
+  }
+
+  #status { margin: 0 0 12px; padding: 10px 13px; border-radius: 9px; background: var(--soft); font-size: 14px; }
+  #status:empty { display: none; }
+  #status.error { background: var(--err-soft); color: var(--err); }
+
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+  .toolbar .grow { flex: 1 1 200px; }
+  label.chk { display: flex; align-items: center; gap: 8px; font-weight: 500; cursor: pointer; margin-right: auto; }
+  label.chk input { width: 16px; height: 16px; accent-color: var(--accent); }
+
+  .list { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .empty { padding: 36px 20px; text-align: center; color: var(--muted); }
+  .item { padding: 13px 16px; border-top: 1px solid var(--line); }
+  .item:first-child { border-top: 0; }
+  .item.reply { margin-left: 22px; border-left: 3px solid var(--soft); }
+  .item .head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .item .head b { font-weight: 600; }
+  .item time { color: var(--muted); font-size: 12.5px; }
+  .item p { margin: 3px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .item .foot { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-top: 7px; font-size: 13px; }
+  .item a { color: var(--accent); }
+  mark { background: var(--mark); color: var(--mark-ink); padding: 0 3px; border-radius: 4px; font-weight: 600; }
+  .badge { font-size: 12px; padding: 1px 8px; border-radius: 99px; background: var(--soft); color: var(--accent); font-weight: 600; }
+  .phone-chip { font-variant-numeric: tabular-nums; font-weight: 600; letter-spacing: .02em; }
+
+  .lead { display: grid; grid-template-columns: 190px minmax(0, 1fr) auto; gap: 14px; align-items: start; }
+  @media (max-width: 640px) { .lead { grid-template-columns: 1fr; gap: 8px; } }
+  .lead .num { font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+  .lead .meta { color: var(--muted); font-size: 12.5px; }
+  .lead .acts { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .lead.done .num { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1px; }
+  .lead label.chk { margin: 0; font-size: 13px; }
+  .times { font-size: 12.5px; color: var(--muted); }
+  @media (prefers-reduced-motion: no-preference) { button { transition: border-color .15s, filter .15s; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Thu thập SĐT từ comment Facebook</h1>
+    <p>Lấy comment bằng Graph API, lọc những comment có số điện thoại, rồi lưu vào danh sách. Mỗi số điện thoại chỉ được lưu một lần.</p>
+  </header>
+
+  <div class="layout">
+    <aside class="panel setup">
+      <h2>Lấy comment</h2>
+
+      <label class="f" for="token">Access token</label>
+      <input type="password" id="token" placeholder="EAAB..." autocomplete="off">
+      <small class="h">Token của Page, lấy ở Graph API Explorer. Tool không lưu token.</small>
+
+      <label class="f" for="post">Link bài viết hoặc ID</label>
+      <input type="text" id="post" placeholder="https://www.facebook.com/reel/123...">
+      <small class="h">Nhận link /posts/, /videos/, /reel/, watch/?v=. Link rút gọn /share/ thì dán ID.</small>
+
+      <label class="f" for="exclude">SĐT loại trừ (số của mình)</label>
+      <input type="text" id="exclude" value="0983969596" placeholder="0983969596, 09xxxxxxxx">
+      <small class="h">Comment chỉ chứa số này sẽ bị bỏ qua. Nhiều số thì cách nhau bằng dấu phẩy.</small>
+
+      <button class="primary full" id="go">Lấy comment</button>
+    </aside>
+
+    <section>
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" id="tabC" aria-selected="true" aria-controls="viewC">Comment <span class="count" id="cntC">0</span></button>
+        <button class="tab" role="tab" id="tabS" aria-selected="false" aria-controls="viewS">Danh sách đã lưu <span class="count" id="cntS">0</span></button>
+      </div>
+
+      <div id="status" role="status" aria-live="polite"></div>
+
+      <div id="viewC" role="tabpanel">
+        <div class="toolbar">
+          <label class="chk"><input type="checkbox" id="onlyPhone" checked> Chỉ hiện comment có SĐT</label>
+          <button class="primary" id="save" disabled>Lưu SĐT vào danh sách</button>
+          <button id="csvC" disabled>CSV</button>
+          <button id="jsonC" disabled>JSON</button>
+        </div>
+        <div class="list" id="listC"><div class="empty">Chưa có dữ liệu. Nhập token và link bài viết rồi bấm “Lấy comment”.</div></div>
+      </div>
+
+      <div id="viewS" role="tabpanel" hidden>
+        <div class="toolbar">
+          <input type="search" id="q" class="grow" placeholder="Tìm theo số, tên hoặc nội dung" aria-label="Tìm trong danh sách đã lưu">
+          <button id="csvS">Tải CSV</button>
+          <button id="jsonS">Sao lưu JSON</button>
+          <button id="importBtn">Nhập JSON</button>
+          <input type="file" id="importFile" accept="application/json,.json" hidden>
+          <button class="danger" id="clearAll">Xóa hết</button>
+        </div>
+        <div class="list" id="listS"></div>
+        <small class="h" style="margin-top:10px">Danh sách lưu trong trình duyệt trên máy này. Hãy bấm “Sao lưu JSON” thỉnh thoảng, vì xóa dữ liệu trình duyệt hoặc đổi trình duyệt sẽ mất danh sách.</small>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+const API = "https://graph.facebook.com/v21.0";
+const KEY = "fbleads:v1";
+const $ = id => document.getElementById(id);
+
+let comments = [];   // comment vừa lấy về
+let saved = [];      // danh sách đã lưu, mỗi SĐT một bản ghi
+let postId = "";
+
+/* ---------- Lưu trữ ---------- */
+function loadSaved() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    const data = raw ? JSON.parse(raw) : [];
+    saved = Array.isArray(data) ? data : [];
+  } catch (e) { saved = []; }
+}
+function persist() {
+  try { localStorage.setItem(KEY, JSON.stringify(saved)); return true; }
+  catch (e) { return false; }
+}
+
+/* ---------- Tiện ích ---------- */
+function setStatus(msg, isErr) {
+  const s = $("status");
+  s.textContent = msg || "";
+  s.className = isErr ? "error" : "";
+}
+function fmtPhone(d) { return d.replace(/^(\d{4})(\d{3})(\d{3})$/, "$1 $2 $3"); }
+function fmtTime(t) { try { return new Date(t).toLocaleString("vi-VN"); } catch (e) { return t || ""; } }
+
+function parsePostId(input) {
+  input = input.trim();
+  if (/^\d+_\d+$/.test(input) || /^\d+$/.test(input)) return input;
+  try {
+    const u = new URL(input);
+    const q = u.searchParams;
+    if (q.get("story_fbid") && q.get("id")) return q.get("id") + "_" + q.get("story_fbid");
+    if (q.get("fbid")) return q.get("fbid");
+    if (q.get("v") && /^\d+$/.test(q.get("v"))) return q.get("v");
+    const reel = u.pathname.match(/\/reels?\/(\d+)/);
+    if (reel) return reel[1];
+    const m = u.pathname.match(/\/(?:posts|videos|photos)\/(?:[^/]+\/)?(\d+)/);
+    const page = u.pathname.split("/").filter(Boolean)[0];
+    if (m) return /^\d+$/.test(page || "") ? page + "_" + m[1] : m[1];
+  } catch (e) {}
+  return null;
+}
+
+/* ---------- Nhận diện SĐT ---------- */
+const PHONE_RE = /(?<!\d)(?:\+?84|0)(?:[\s.\-]?\d){9}(?!\d)/g;
+
+function normPhone(raw) {
+  let d = raw.replace(/\D/g, "");
+  if (d.startsWith("84")) d = "0" + d.slice(2);
+  return /^0[2-9]\d{8}$/.test(d) ? d : null;
+}
+function excludedSet() {
+  return new Set(($("exclude").value || "").split(/[,;\n]+/).map(x => {
+    let d = x.replace(/\D/g, "");
+    if (d.startsWith("84")) d = "0" + d.slice(2);
+    return d;
+  }).filter(Boolean));
+}
+function extractPhones(text) {
+  const ex = excludedSet();
+  const found = [];
+  for (const m of (text || "").matchAll(PHONE_RE)) {
+    const n = normPhone(m[0]);
+    if (n && !ex.has(n) && !found.includes(n)) found.push(n);
+  }
+  return found;
+}
+function recomputePhones() { comments.forEach(c => { c.phones = extractPhones(c.message); }); }
+
+/* ---------- Lấy comment ---------- */
+async function fetchAll(id, token) {
+  const fields = "id,from,message,created_time,permalink_url,comment_count,comments.limit(100){id,from,message,created_time,permalink_url}";
+  let url = `${API}/${id}/comments?fields=${encodeURIComponent(fields)}&limit=100&access_token=${encodeURIComponent(token)}`;
+  const all = [];
+  while (url) {
+    const res = await fetch(url);
+    const data = await res.json();
+    if (data.error) throw new Error(data.error.message);
+    for (const c of data.data || []) {
+      all.push({ ...c, level: 0 });
+      for (const r of (c.comments && c.comments.data) || []) all.push({ ...r, level: 1, parent: c.id });
+    }
+    setStatus(`Đã lấy ${all.length} comment...`);
+    url = data.paging && data.paging.next;
+  }
+  return all;
+}
+
+function visible() {
+  return $("onlyPhone").checked ? comments.filter(c => c.phones.length) : comments;
+}
+
+/* ---------- Hiển thị comment ---------- */
+function appendWithMarks(el, text) {
+  const ex = excludedSet();
+  let last = 0;
+  for (const m of text.matchAll(PHONE_RE)) {
+    const n = normPhone(m[0]);
+    if (!n || ex.has(n)) continue;
+    el.append(text.slice(last, m.index));
+    const mk = document.createElement("mark");
+    mk.textContent = m[0];
+    el.append(mk);
+    last = m.index + m[0].length;
+  }
+  el.append(text.slice(last));
+}
+
+function renderComments() {
+  const list = visible();
+  const box = $("listC");
+  box.innerHTML = "";
+  const withPhone = comments.filter(c => c.phones.length).length;
+  $("cntC").textContent = withPhone;
+  $("save").disabled = withPhone === 0;
+  $("csvC").disabled = $("jsonC").disabled = list.length === 0;
+
+  if (!comments.length) {
+    box.innerHTML = '<div class="empty">Chưa có dữ liệu. Nhập token và link bài viết rồi bấm “Lấy comment”.</div>';
+    return;
+  }
+  if (!list.length) {
+    box.innerHTML = '<div class="empty">Không có comment nào chứa số điện thoại.</div>';
+    return;
+  }
+  const savedSet = new Set(saved.map(r => r.phone));
+  for (const c of list) {
+    const d = document.createElement("article");
+    d.className = "item" + (c.level ? " reply" : "");
+
+    const head = document.createElement("div");
+    head.className = "head";
+    const name = document.createElement("b");
+    name.textContent = (c.from && c.from.name) || "Ẩn danh";
+    const t = document.createElement("time");
+    t.textContent = fmtTime(c.created_time);
+    head.append(name, t);
+
+    const p = document.createElement("p");
+    appendWithMarks(p, c.message || "(không có nội dung)");
+    d.append(head, p);
+
+    const foot = document.createElement("div");
+    foot.className = "foot";
+    for (const ph of c.phones) {
+      const chip = document.createElement("span");
+      chip.className = "phone-chip";
+      chip.textContent = fmtPhone(ph);
+      foot.appendChild(chip);
+      if (savedSet.has(ph)) {
+        const b = document.createElement("span");
+        b.className = "badge";
+        b.textContent = "Đã lưu";
+        foot.appendChild(b);
+      }
+    }
+    if (c.permalink_url) {
+      const a = document.createElement("a");
+      a.href = c.permalink_url;
+      a.target = "_blank";
+      a.rel = "noopener";
+      a.textContent = "Mở comment trên Facebook";
+      foot.appendChild(a);
+    }
+    if (foot.childNodes.length) d.appendChild(foot);
+    box.appendChild(d);
+  }
+}
+
+/* ---------- Lưu, bỏ trùng theo SĐT ---------- */
+function saveCurrent() {
+  const map = new Map(saved.map(r => [r.phone, r]));
+  let added = 0, dup = 0;
+  for (const c of comments) {
+    for (const ph of c.phones) {
+      const ex = map.get(ph);
+      if (!ex) {
+        const r = {
+          phone: ph,
+          name: (c.from && c.from.name) || "Ẩn danh",
+          userId: (c.from && c.from.id) || "",
+          message: c.message || "",
+          commentTime: c.created_time || "",
+          link: c.permalink_url || "",
+          commentId: c.id,
+          postId: postId,
+          savedAt: new Date().toISOString(),
+          contacted: false,
+          commentIds: [c.id],
+          count: 1
+        };
+        saved.push(r);
+        map.set(ph, r);
+        added++;
+      } else {
+        dup++;
+        if (!ex.commentIds.includes(c.id)) {
+          ex.commentIds.push(c.id);
+          ex.count = ex.commentIds.length;
+        }
+      }
+    }
+  }
+  const ok = persist();
+  renderComments();
+  renderSaved();
+  if (!ok) {
+    setStatus("Không ghi được vào bộ nhớ trình duyệt. Hãy bấm “Sao lưu JSON” để giữ danh sách.", true);
+  } else {
+    setStatus(`Đã lưu ${added} số mới, bỏ qua ${dup} số trùng. Tổng danh sách: ${saved.length} số.`);
+  }
+}
+
+/* ---------- Danh sách đã lưu ---------- */
+function renderSaved() {
+  $("cntS").textContent = saved.length;
+  const box = $("listS");
+  box.innerHTML = "";
+  const q = $("q").value.trim().toLowerCase();
+  const qd = q.replace(/\D/g, "");
+  const rows = saved.filter(r => !q ||
+    (qd && r.phone.includes(qd)) ||
+    (r.name || "").toLowerCase().includes(q) ||
+    (r.message || "").toLowerCase().includes(q));
+  $("csvS").disabled = $("jsonS").disabled = $("clearAll").disabled = saved.length === 0;
+
+  if (!saved.length) {
+    box.innerHTML = '<div class="empty">Chưa lưu số nào. Lấy comment rồi bấm “Lưu SĐT vào danh sách”.</div>';
+    return;
+  }
+  if (!rows.length) {
+    box.innerHTML = '<div class="empty">Không tìm thấy kết quả.</div>';
+    return;
+  }
+  for (const r of rows) {
+    const d = document.createElement("article");
+    d.className = "item lead" + (r.contacted ? " done" : "");
+
+    const num = document.createElement("div");
+    const n = document.createElement("div");
+    n.className = "num";
+    n.textContent = fmtPhone(r.phone);
+    const tm = document.createElement("div");
+    tm.className = "times";
+    tm.textContent = r.count > 1 ? `Xuất hiện ${r.count} lần` : "Xuất hiện 1 lần";
+    num.append(n, tm);
+
+    const body = document.createElement("div");
+    const nm = document.createElement("div");
+    nm.innerHTML = "<b></b> <span class=\"meta\"></span>";
+    nm.querySelector("b").textContent = r.name || "Ẩn danh";
+    nm.querySelector(".meta").textContent = fmtTime(r.commentTime);
+    const msg = document.createElement("p");
+    msg.style.margin = "2px 0 0";
+    msg.style.whiteSpace = "pre-wrap";
+    msg.style.overflowWrap = "anywhere";
+    msg.textContent = r.message;
+    body.append(nm, msg);
+    if (r.link) {
+      const a = document.createElement("a");
+      a.href = r.link;
+      a.target = "_blank";
+      a.rel = "noopener";
+      a.textContent = "Mở comment trên Facebook";
+      a.style.fontSize = "13px";
+      a.style.color = "var(--accent)";
+      body.appendChild(a);
+    }
+
+    const acts = document.createElement("div");
+    acts.className = "acts";
+    const lab = document.createElement("label");
+    lab.className = "chk";
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = !!r.contacted;
+    cb.onchange = () => { r.contacted = cb.checked; persist(); renderSaved(); };
+    lab.append(cb, document.createTextNode("Đã liên hệ"));
+    const copy = document.createElement("button");
+    copy.className = "small";
+    copy.textContent = "Copy số";
+    copy.onclick = async () => {
+      try { await navigator.clipboard.writeText(r.phone); copy.textContent = "Đã copy"; }
+      catch (e) { copy.textContent = r.phone; }
+      setTimeout(() => { copy.textContent = "Copy số"; }, 1400);
+    };
+    const del = document.createElement("button");
+    del.className = "small danger";
+    del.textContent = "Xóa";
+    del.onclick = () => {
+      saved = saved.filter(x => x.phone !== r.phone);
+      persist();
+      renderSaved();
+      renderComments();
+    };
+    acts.append(lab, copy, del);
+
+    d.append(num, body, acts);
+    box.appendChild(d);
+  }
+}
+
+/* ---------- Xuất / nhập ---------- */
+function download(name, text, type) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+function cell(v) {
+  let t = String(v == null ? "" : v);
+  if (/^[=+\-@\t\r]/.test(t)) t = "'" + t;
+  return '"' + t.replace(/"/g, '""') + '"';
+}
+// Excel bỏ số 0 đầu của SĐT, nên ghi dưới dạng ="0948..." để giữ nguyên.
+function phoneCell(t) { return '"=""' + t + '"""'; }
+function toCSV(rows) { return "\ufeff" + rows.join("\n"); }
+function stamp() { return new Date().toISOString().slice(0, 10); }
+
+$("csvC").onclick = () => {
+  const rows = [["id", "cap", "nguoi_comment", "thoi_gian", "noi_dung", "sdt", "link"].map(cell).join(",")];
+  for (const c of visible()) {
+    const ph = c.phones.length === 1 ? phoneCell(c.phones[0]) : cell(c.phones.join(" | "));
+    rows.push([cell(c.id), cell(c.level ? "reply" : "comment"), cell(c.from && c.from.name), cell(c.created_time), cell(c.message), ph, cell(c.permalink_url)].join(","));
+  }
+  download(`comments-${stamp()}.csv`, toCSV(rows), "text/csv");
+};
+$("jsonC").onclick = () => download(`comments-${stamp()}.json`, JSON.stringify(visible(), null, 2), "application/json");
+
+$("csvS").onclick = () => {
+  const rows = [["sdt", "ten", "id_nguoi_comment", "noi_dung", "thoi_gian_comment", "link", "so_lan_xuat_hien", "da_lien_he", "ngay_luu", "bai_viet"].map(cell).join(",")];
+  for (const r of saved) {
+    rows.push([phoneCell(r.phone), cell(r.name), cell(r.userId), cell(r.message), cell(r.commentTime), cell(r.link), cell(r.count), cell(r.contacted ? "Rồi" : "Chưa"), cell(r.savedAt), cell(r.postId)].join(","));
+  }
+  download(`danh-sach-sdt-${stamp()}.csv`, toCSV(rows), "text/csv");
+};
+$("jsonS").onclick = () => download(`danh-sach-sdt-${stamp()}.json`, JSON.stringify(saved, null, 2), "application/json");
+
+$("importBtn").onclick = () => $("importFile").click();
+$("importFile").onchange = async e => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    if (!Array.isArray(data)) throw new Error("File không đúng định dạng.");
+    const have = new Set(saved.map(r => r.phone));
+    let added = 0;
+    for (const r of data) {
+      const ph = r && typeof r.phone === "string" ? normPhone(r.phone) : null;
+      if (!ph || have.has(ph)) continue;
+      saved.push({
+        phone: ph, name: r.name || "Ẩn danh", userId: r.userId || "", message: r.message || "",
+        commentTime: r.commentTime || "", link: r.link || "", commentId: r.commentId || "",
+        postId: r.postId || "", savedAt: r.savedAt || new Date().toISOString(),
+        contacted: !!r.contacted, commentIds: Array.isArray(r.commentIds) ? r.commentIds : [], count: r.count || 1
+      });
+      have.add(ph);
+      added++;
+    }
+    persist();
+    renderSaved();
+    renderComments();
+    setStatus(`Đã nhập ${added} số mới, bỏ qua ${data.length - added} bản ghi trùng hoặc không hợp lệ.`);
+  } catch (err) {
+    setStatus("Không đọc được file: " + err.message, true);
+  }
+};
+
+$("clearAll").onclick = () => {
+  if (!confirm(`Xóa toàn bộ ${saved.length} số đã lưu? Không hoàn tác được.`)) return;
+  saved = [];
+  persist();
+  renderSaved();
+  renderComments();
+  setStatus("Đã xóa toàn bộ danh sách.");
+};
+
+/* ---------- Sự kiện ---------- */
+function showTab(which) {
+  const c = which === "c";
+  $("tabC").setAttribute("aria-selected", c);
+  $("tabS").setAttribute("aria-selected", !c);
+  $("viewC").hidden = !c;
+  $("viewS").hidden = c;
+}
+$("tabC").onclick = () => showTab("c");
+$("tabS").onclick = () => showTab("s");
+
+$("go").onclick = async () => {
+  const token = $("token").value.trim();
+  const id = parsePostId($("post").value);
+  if (!token) return setStatus("Chưa nhập access token.", true);
+  if (!id) return setStatus("Không nhận ra ID bài viết. Hãy dán ID dạng số hoặc PAGEID_POSTID.", true);
+  $("go").disabled = true;
+  setStatus("Đang lấy comment...");
+  try {
+    postId = id;
+    comments = await fetchAll(id, token);
+    recomputePhones();
+    renderComments();
+    showTab("c");
+    const n = comments.filter(c => c.phones.length).length;
+    setStatus(`Xong: ${comments.length} comment, trong đó ${n} comment có SĐT.`);
+  } catch (e) {
+    setStatus("Lỗi: " + e.message, true);
+  } finally {
+    $("go").disabled = false;
+  }
+};
+
+$("onlyPhone").onchange = renderComments;
+$("exclude").oninput = () => { if (comments.length) { recomputePhones(); renderComments(); } };
+$("save").onclick = saveCurrent;
+$("q").oninput = renderSaved;
+
+loadSaved();
+renderComments();
+renderSaved();
+</script>
+</body>
+</html>
