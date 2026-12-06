@@ -226,6 +226,37 @@
   .bub time { display: block; margin-top: 3px; font-size: 11.5px; opacity: .7; }
   .bub mark { background: var(--mark); color: var(--mark-ink); border-radius: 3px; padding: 0 2px; }
   #sbState.error { color: var(--err); }
+  /* ---- Khung thông báo trực tiếp ---- */
+  .live { padding: 0; margin-bottom: 14px; overflow: hidden; }
+  .live-h { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 13px 18px; border-bottom: 1px solid var(--line);
+            background: linear-gradient(90deg, color-mix(in srgb, var(--soft) 75%, var(--surface)), var(--surface) 70%); }
+  .live-h h2 { margin: 0; font-size: 15px; font-weight: 700; }
+  .pulse { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
+  .live.on .pulse { background: #22a06b; animation: pulse 1.8s infinite; }
+  .live.bad .pulse { background: var(--err); }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(34,160,107,.55); } 70% { box-shadow: 0 0 0 9px rgba(34,160,107,0); } 100% { box-shadow: 0 0 0 0 rgba(34,160,107,0); } }
+  .live-state { font-size: 12.5px; color: var(--muted); }
+  .live.bad .live-state { color: var(--err); font-weight: 600; }
+  .live-h .grow { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+  .lv { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 11px 18px; border-top: 1px solid var(--line); cursor: pointer; }
+  .lv:first-child { border-top: 0; }
+  .lv:hover { background: var(--field); }
+  .lv-top { display: flex; align-items: baseline; gap: 4px 10px; flex-wrap: wrap; }
+  .lv-phone { font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: .01em; color: var(--accent); }
+  .lv-name { font-weight: 600; font-size: 13.5px; }
+  .lv-msg { margin-top: 1px; color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lv-time { color: var(--muted); font-size: 12.5px; white-space: nowrap; text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+  .lv .tag { font-size: 11px; font-weight: 800; letter-spacing: .04em; padding: 1px 9px; border-radius: 99px; background: var(--gold); color: var(--gold-ink); }
+  .lv.new { background: color-mix(in srgb, var(--gold) 15%, var(--surface)); animation: flash 2.6s ease-out; }
+  @keyframes flash { from { background: color-mix(in srgb, var(--gold) 55%, var(--surface)); } }
+  .lv.done .lv-phone { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 2px; }
+  .live-auto { display: flex; align-items: center; gap: 6px 14px; flex-wrap: wrap; padding: 9px 18px; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .live-auto label { display: flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; }
+  .live-auto input { width: 16px; height: 16px; accent-color: var(--accent); }
+  .live-auto .auto-state { color: var(--muted); }
+  .live-auto .auto-state.bad { color: var(--err); font-weight: 600; }
+  .live-empty { padding: 20px 18px; text-align: center; color: var(--muted); font-size: 13.5px; }
+  @media (prefers-reduced-motion: reduce) { .live.on .pulse, .lv.new { animation: none; } }
 </style>
 </head>
 <body>
@@ -319,6 +350,23 @@
     </aside>
 
     <section>
+      <div class="panel live" id="live" role="region" aria-label="Thông báo trực tiếp">
+        <div class="live-h">
+          <i class="pulse" aria-hidden="true"></i>
+          <h2>Thông báo trực tiếp</h2>
+          <span class="live-state" id="liveState">Đang kết nối...</span>
+          <div class="grow">
+            <span class="count" id="liveToday">Hôm nay: 0</span>
+            <button type="button" class="small" id="liveAll">Xem tất cả</button>
+          </div>
+        </div>
+        <div class="live-auto">
+          <label><input type="checkbox" id="autoOn"> Tự quét comment mới mỗi 60 giây</label>
+          <span class="auto-state" id="autoState">Tắt. Cần dán access token ở cột bên trái rồi bật.</span>
+        </div>
+        <div id="liveList" aria-live="polite"></div>
+      </div>
+
       <div class="tabs" role="tablist">
         <button class="tab" role="tab" id="tabP" aria-selected="false" aria-controls="viewP" hidden>Bài viết <span class="count" id="cntP">0</span></button>
         <button class="tab" role="tab" id="tabC" aria-selected="true" aria-controls="viewC">Kết quả <span class="count" id="cntC">0</span></button>
@@ -365,6 +413,7 @@
         </div>
         <div class="list" id="listS"></div>
         <small class="h" id="sbState" style="margin-top:10px">Đang kết nối Supabase...</small>
+        <small class="h" id="rtState" style="margin-top:2px">Realtime: chưa bật</small>
       </div>
     </section>
   </div>
@@ -375,6 +424,7 @@
   <div class="chat-b" id="chatBody"></div>
 </dialog>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const API = "https://graph.facebook.com/v21.0";
 // ====== CẤU HÌNH SUPABASE: điền Project URL và anon public key của bạn vào 2 dòng dưới ======
@@ -511,7 +561,7 @@ async function cloudSync() {
     if (pending && !(await cloudPush())) return;
     const remote = [];
     for (let off = 0; ; off += 1000) {
-      const d = await sb(`fb_leads?select=*&order=phone&limit=1000&offset=${off}`);
+      const d = await sb(`fb_leads?select=*&order=saved_at.desc,phone&limit=1000&offset=${off}`);
       remote.push(...d);
       if (d.length < 1000) break;
     }
@@ -1037,6 +1087,7 @@ async function saveCurrent() {
 
 /* ---------- Danh sách đã lưu ---------- */
 function renderSaved() {
+  renderLive();
   $("cntS").textContent = saved.length;
   const todoN = saved.filter(r => !r.contacted).length;
   const doneN = saved.length - todoN;
@@ -1466,11 +1517,202 @@ $("tokToggle").onclick = () => {
 function updateExCount() { $("exCount").textContent = excludedSet().size; }
 $("exclude").addEventListener("input", updateExCount);
 
+/* ---------- Realtime: tự nhận SĐT mới từ Supabase ---------- */
+/* ---------- Khung thông báo trực tiếp ---------- */
+const liveNew = new Set();   // SĐT vừa về trong phiên này, gắn nhãn MỚI
+function ago(t) {
+  const s = (Date.now() - new Date(t).getTime()) / 1000;
+  if (isNaN(s)) return "";
+  if (s < 45) return "vừa xong";
+  if (s < 3600) return Math.max(1, Math.round(s / 60)) + " phút trước";
+  if (s < 86400) return Math.round(s / 3600) + " giờ trước";
+  return Math.round(s / 86400) + " ngày trước";
+}
+function renderLive() {
+  const box = $("liveList");
+  if (!box) return;
+  const ts = r => { const d = new Date(r.savedAt || r.commentTime || 0).getTime(); return isNaN(d) ? 0 : d; };
+  const today = new Date().toDateString();
+  $("liveToday").textContent = "Hôm nay: " + saved.filter(r => ts(r) && new Date(ts(r)).toDateString() === today).length;
+  box.innerHTML = "";
+  const recent = [...saved].sort((a, b) => ts(b) - ts(a)).slice(0, 5);
+  if (!recent.length) {
+    const e = document.createElement("div");
+    e.className = "live-empty";
+    e.textContent = "Đang chờ SĐT mới. Khi khách để lại số trong comment trên Page, số sẽ hiện ở đây ngay.";
+    box.append(e);
+    return;
+  }
+  for (const r of recent) {
+    const row = document.createElement("div");
+    row.className = "lv" + (liveNew.has(r.phone) ? " new" : "") + (r.contacted ? " done" : "");
+    row.tabIndex = 0;
+    row.setAttribute("role", "button");
+    const body = document.createElement("div");
+    body.style.minWidth = "0";
+    const top = document.createElement("div");
+    top.className = "lv-top";
+    const ph = document.createElement("span"); ph.className = "lv-phone"; ph.textContent = fmtPhone(r.phone);
+    const nm = document.createElement("span"); nm.className = "lv-name"; nm.textContent = r.name || "Ẩn danh";
+    top.append(ph, nm);
+    const msg = document.createElement("div"); msg.className = "lv-msg"; msg.textContent = r.message || "";
+    body.append(top, msg);
+    const tm = document.createElement("div");
+    tm.className = "lv-time";
+    if (liveNew.has(r.phone)) { const tag = document.createElement("span"); tag.className = "tag"; tag.textContent = "MỚI"; tm.append(tag); }
+    const when = document.createElement("span"); when.textContent = r.contacted ? "Đã liên hệ" : ago(ts(r)); tm.append(when);
+    row.append(avatar(r.name), body, tm);
+    const open = () => { liveNew.delete(r.phone); showTab("s"); renderLive(); $("tabS").scrollIntoView({ behavior: "smooth", block: "start" }); };
+    row.onclick = open;
+    row.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } };
+    box.append(row);
+  }
+}
+$("liveAll").onclick = () => { showTab("s"); $("tabS").scrollIntoView({ behavior: "smooth", block: "start" }); };
+setInterval(renderLive, 30000);
+
+/* ---------- Tự quét comment mới (không phụ thuộc webhook) ---------- */
+const AUTO_EVERY = 60000, AUTO_POSTS = 10, AUTO_PER_POST = 30;
+let autoTimer = null, autoBusy = false, autoPageId = "";
+function setAuto(msg, isErr) {
+  const el = $("autoState");
+  el.textContent = msg;
+  el.className = "auto-state" + (isErr ? " bad" : "");
+}
+function stopAuto(msg, isErr) {
+  clearInterval(autoTimer);
+  autoTimer = null;
+  $("autoOn").checked = false;
+  setAuto(msg || "Tắt.", isErr);
+}
+async function autoScanOnce() {
+  if (autoBusy || syncing) return;
+  const token = $("token").value.trim();
+  if (!token) return stopAuto("Chưa có access token. Dán token ở cột bên trái rồi bật lại.", true);
+  autoBusy = true;
+  try {
+    const tk = encodeURIComponent(token);
+    if (!autoPageId) autoPageId = (await gj(`${API}/me?fields=id&access_token=${tk}`)).id || "";
+    const posts = await gj(`${API}/me/posts?fields=id,permalink_url&limit=${AUTO_POSTS}&access_token=${tk}`);
+    const cf = encodeURIComponent("id,from,message,created_time,permalink_url");
+    const map = new Map(saved.map(r => [r.phone, r]));
+    let added = 0, touched = 0, flagged = 0;
+    for (const p of posts.data || []) {
+      const d = await gj(`${API}/${p.id}/comments?fields=${cf}&filter=stream&order=reverse_chronological&limit=${AUTO_PER_POST}&access_token=${tk}`);
+      for (const c of d.data || []) {
+        if (autoPageId && c.from && c.from.id === autoPageId) continue;   // comment của chính Page
+        for (const ph of extractPhones(c.message || "")) {
+          const ex = map.get(ph);
+          if (!ex) {
+            const r = {
+              phone: ph, name: nameOf(c), userId: (c.from && c.from.id) || "", convId: "", convLink: "",
+              message: c.message || "", commentTime: c.created_time || "", link: c.permalink_url || "",
+              commentId: c.id, postId: p.id, postLink: absUrl(p.permalink_url), kind: "comment",
+              savedAt: new Date().toISOString(), contacted: false, commentIds: [c.id], count: 1
+            };
+            saved.unshift(r);
+            map.set(ph, r);
+            added++;
+            if (Date.now() - toTs(c.created_time) * 1000 < 15 * 60 * 1000) { liveNew.add(ph); flagged++; }
+          } else if (!ex.commentIds.includes(c.id)) {
+            ex.commentIds.push(c.id);
+            ex.count = ex.commentIds.length;
+            touched++;
+          }
+        }
+      }
+    }
+    if (added || touched) {
+      const ok = await cloudPush();
+      renderSaved();
+      renderComments();
+      if (flagged) notifyNew();
+      if (!ok) return setAuto("Quét được nhưng chưa ghi được lên Supabase, sẽ thử lại.", true);
+    }
+    setAuto(`Đang bật. Lần quét cuối ${new Date().toLocaleTimeString("vi-VN")}` + (added ? `, thêm ${added} số mới.` : ", chưa có số mới."));
+  } catch (e) {
+    if (/rate|limit|too many|expired|session|token|190/i.test(e.message)) stopAuto("Đã dừng: " + e.message, true);
+    else setAuto("Lỗi lần quét: " + e.message + " (sẽ thử lại)", true);
+  } finally { autoBusy = false; }
+}
+$("autoOn").onchange = () => {
+  if (!$("autoOn").checked) return stopAuto("Tắt.");
+  if (!$("token").value.trim()) return stopAuto("Chưa có access token. Dán token ở cột bên trái rồi bật lại.", true);
+  setAuto("Đang quét lần đầu...");
+  autoScanOnce();
+  autoTimer = setInterval(autoScanOnce, AUTO_EVERY);
+};
+
+let rtClient = null, rtChannel = null, rtWasUp = false;
+function setRt(msg, isErr, on) {
+  const el = $("rtState");
+  if (el) { el.textContent = msg; el.className = "h" + (isErr ? " error" : ""); }
+  const lv = $("live");
+  if (lv) { lv.classList.toggle("on", !!on && !isErr); lv.classList.toggle("bad", !!isErr); }
+  $("liveState").textContent = isErr ? "Mất kết nối, đang thử lại..." : on ? "Đang nhận tự động" : "Đang kết nối...";
+}
+function applyRemote(x) {
+  if (!x || !x.phone) return false;
+  const row = fromRow(x);
+  cloudSnap.set(row.phone, JSON.stringify(toRow(row)));
+  const i = saved.findIndex(r => r.phone === row.phone);
+  if (i >= 0) { saved[i] = row; return false; }
+  saved.unshift(row);          // SĐT mới nằm trên cùng
+  return true;
+}
+let unseen = 0;
+const BASE_TITLE = document.title;
+function notifyNew() {
+  if (document.hidden) { unseen++; document.title = `(${unseen}) SĐT mới - ${BASE_TITLE}`; }
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.value = 880; g.gain.value = 0.08;
+    o.connect(g); g.connect(ctx.destination);
+    o.start(); o.stop(ctx.currentTime + 0.18);
+  } catch (e) {}
+}
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) { unseen = 0; document.title = BASE_TITLE; }
+});
+function startRealtime() {
+  const c = sbCfg();
+  if (!c || rtChannel) return;
+  if (!window.supabase) return setRt("Realtime: không tải được thư viện Supabase.", true);
+  rtClient = window.supabase.createClient(c.url, c.key);
+  rtChannel = rtClient.channel("fb_leads_live")
+    .on("postgres_changes", { event: "*", schema: "public", table: "fb_leads" }, p => {
+      let fresh = null;
+      if (p.eventType === "DELETE") {
+        const ph = p.old && p.old.phone;
+        if (ph) { saved = saved.filter(r => r.phone !== ph); cloudSnap.delete(ph); }
+      } else if (applyRemote(p.new)) {
+        fresh = p.new;
+      }
+      if (fresh) liveNew.add(fresh.phone);
+      renderSaved();
+      renderComments();
+      if (fresh) notifyNew();
+    })
+    .subscribe((status) => {
+      if (status === "SUBSCRIBED") {
+        setRt("Realtime: đang nhận SĐT mới tự động.", false, true);
+        if (rtWasUp) cloudSync();   // vừa nối lại sau khi mất kết nối: tải bù phần đã lỡ
+        rtWasUp = true;
+      } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+        setRt("Realtime: mất kết nối, đang thử lại... (đã bật Realtime cho bảng fb_leads chưa?)", true);
+      } else if (status === "CLOSED") {
+        setRt("Realtime: đã ngắt.", true);
+      }
+    });
+}
+
 updateExCount();
 updateSource();
 renderComments();
 renderSaved();
 cloudSync();
+startRealtime();
 </script>
 </body>
 </html>
