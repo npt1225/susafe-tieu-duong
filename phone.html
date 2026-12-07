@@ -257,18 +257,152 @@
   .live-auto .auto-state.bad { color: var(--err); font-weight: 600; }
   .live-empty { padding: 20px 18px; text-align: center; color: var(--muted); font-size: 13.5px; }
   @media (prefers-reduced-motion: reduce) { .live.on .pulse, .lv.new { animation: none; } }
+  /* ---- Bản chỉnh: đăng nhập, phân quyền, trạng thái, thẻ khách ---- */
+  input[type="email"], input[type="datetime-local"] { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); color: var(--ink); font: inherit; color-scheme: light dark; }
+  input[type="email"]:focus-visible, input[type="datetime-local"]:focus-visible { border-color: var(--accent); outline: 2px solid var(--accent); outline-offset: 1px; }
+  select { font: inherit; font-size: 14px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background-color: var(--field); color: var(--ink); color-scheme: light dark; max-width: 100%; cursor: pointer; }
+  select:hover { border-color: var(--accent); }
+  select option { color: var(--ink); background: var(--surface); font-weight: 500; }
+
+  /* Màu trạng thái */
+  .st-new { --c: #b7791f; } .st-no_answer { --c: #cf3b57; } .st-callback { --c: #2f6fe4; }
+  .st-consulted { --c: #7c4dcc; } .st-won { --c: #2e9b4f; } .st-lost { --c: #66788a; }
+  @media (prefers-color-scheme: dark) {
+    .st-new { --c: #f2b84b; } .st-no_answer { --c: #f2788f; } .st-callback { --c: #6ea8fe; }
+    .st-consulted { --c: #b79cf5; } .st-won { --c: #5fd17a; } .st-lost { --c: #98a8b5; }
+  }
+
+  /* Đăng nhập */
+  .login { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 18px; background: var(--deep); overflow: auto; }
+  .login-card { width: min(400px, 100%); background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 28px 26px 24px; box-shadow: var(--shadow); }
+  .login-card h1 { margin: 0 0 6px; font-size: 22px; font-weight: 800; letter-spacing: -0.01em; }
+  .login-card p { margin: 0; color: var(--muted); }
+  .login-card label.f:first-of-type { margin-top: 16px; }
+  .login-err { min-height: 20px; margin-top: 12px; color: var(--err); font-size: 13.5px; font-weight: 600; }
+
+  .userbar { flex: 1 0 100%; display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-bottom: -6px; }
+  .userbar .me { display: inline-flex; align-items: center; gap: 8px; margin-right: 6px; }
+  .userbar .av { width: 28px; height: 28px; font-size: 13px; }
+  .rolebadge { font-size: 12px; font-weight: 700; padding: 1px 10px; border-radius: 99px; background: var(--gold); color: var(--gold-ink); }
+  .userbar button { background: transparent; color: var(--deep-ink); border-color: color-mix(in srgb, var(--deep-ink) 30%, transparent); }
+  .stat.due b { color: #ff9a8a; }
+  .layout.solo { grid-template-columns: minmax(0, 1fr); }
+
+  /* Thẻ khách */
+  .list.cards { background: transparent; border: 0; box-shadow: none; overflow: visible; display: grid; gap: 12px; }
+  .list.cards > .empty { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); }
+  .list.cards .lead { display: grid; grid-template-columns: 22px 190px minmax(0, 1fr) 190px; gap: 6px 16px; align-items: start; padding: 16px 18px 16px 20px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: inset 4px 0 0 var(--c, var(--accent)), var(--shadow); }
+  .list.cards .lead.nopick { grid-template-columns: 190px minmax(0, 1fr) 190px; }
+  .list.cards .lead:first-child { border-top: 1px solid var(--line); }
+  .list.cards .lead.sel { background: color-mix(in srgb, var(--soft) 45%, var(--surface)); outline: 2px solid var(--accent); outline-offset: -1px; }
+  .lead.st-lost .num { color: var(--muted); }
+  .lead .pickbox { width: 18px; height: 18px; margin: 5px 0 0; accent-color: var(--accent); cursor: pointer; }
+  .lead .lead-l { display: grid; gap: 2px; justify-items: stretch; min-width: 0; }
+  .lead .num { font-size: 21px; }
+  .stsel { width: 100%; margin-top: 8px; font-weight: 700; color: var(--c); background-color: color-mix(in srgb, var(--c) 13%, var(--surface)); border-color: color-mix(in srgb, var(--c) 50%, var(--line)); }
+  .cbat { margin-top: 6px; padding: 7px 8px; font-size: 13px; }
+  .badge.due { justify-self: start; margin-top: 6px; background: var(--err-soft); color: var(--err); font-weight: 700; }
+  .lead .quote { margin: 8px 0 0; padding: 9px 12px; border-radius: 4px 12px 12px 12px; background: var(--field); border: 1px solid var(--line); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; }
+  .lead .quote.clamp { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; }
+  .lead .notebox { display: block; width: 100%; margin-top: 8px; min-height: 40px; max-height: 170px; padding: 8px 12px; font-size: 13.5px; field-sizing: content; }
+  .lead .foot { margin-top: 8px; }
+  .lead .acts { display: flex; flex-direction: column; align-items: stretch; gap: 10px; min-width: 0; }
+  .acts .btns { display: flex; gap: 6px; }
+  .acts .btns > * { flex: 1 1 0; min-width: 0; padding-left: 8px; padding-right: 8px; text-align: center; }
+  .lead a.btnlink { display: inline-block; padding: 5px 11px; font-size: 13px; font-weight: 600; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); text-decoration: none; }
+  .lead a.btnlink:hover { border-color: var(--accent); }
+  .assign { display: grid; gap: 5px; min-width: 0; }
+  .assign > span { font-size: 12px; font-weight: 600; color: var(--muted); }
+  .assign .arow { display: flex; align-items: center; gap: 8px; }
+  .assign .arow .av { width: 28px; height: 28px; font-size: 13px; }
+  .assign select { flex: 1 1 0; width: 0; min-width: 0; font-weight: 600; text-overflow: ellipsis; }
+  .assign:not(.has) select { border-style: dashed; color: var(--muted); font-weight: 500; }
+  @media (max-width: 860px) {
+    .list.cards .lead, .list.cards .lead.nopick { grid-template-columns: 22px minmax(0, 1fr); }
+    .list.cards .lead > :nth-child(n+2) { grid-column: 2; }
+    .list.cards .lead.nopick { grid-template-columns: minmax(0, 1fr); }
+    .list.cards .lead.nopick > * { grid-column: 1; }
+    .lead .acts { flex-direction: row; flex-wrap: wrap; align-items: end; }
+    .assign { flex: 1 1 200px; }
+    .acts .btns { flex: 1 1 160px; }
+  }
+
+  /* Hàng nút lọc */
+  .staffbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .chip { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 99px; font-size: 13.5px; font-weight: 600; background: var(--surface); }
+  .chip.hasav { padding-left: 6px; }
+  .chip .av { width: 24px; height: 24px; font-size: 12px; }
+  .chip .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--c); flex: none; }
+  .chip .count { background: var(--soft); }
+  .chip[aria-pressed="true"] { background: var(--deep); border-color: var(--deep); color: var(--deep-ink); }
+  .chip[aria-pressed="true"] .count { background: var(--gold); color: var(--gold-ink); }
+  .chip.stc[aria-pressed="true"] { background: color-mix(in srgb, var(--c) 16%, var(--surface)); border-color: var(--c); color: var(--ink); }
+  .chip.stc[aria-pressed="true"] .count { background: var(--c); color: var(--surface); }
+  .chip.add { border-style: dashed; color: var(--muted); font-weight: 500; }
+
+  .bulk { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; padding: 10px 14px; margin-bottom: 12px; border-radius: 14px; background: var(--deep); color: var(--deep-ink); box-shadow: var(--shadow); position: sticky; top: 8px; z-index: 5; }
+  .bulk b { color: var(--gold); font-variant-numeric: tabular-nums; }
+  .bulk .sp { flex: 1 1 8px; }
+  .bulk button:not(.primary):not(.linkbtn) { background: transparent; color: var(--deep-ink); border-color: color-mix(in srgb, var(--deep-ink) 30%, transparent); }
+  .bulk .linkbtn { color: var(--gold); }
+  .tools { align-items: center; }
+  .tools select { padding: 6px 10px; font-size: 13px; }
+
+  /* Hộp tài khoản */
+  .staff-box { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .staff-box h3 { margin: 0 0 10px; font-size: 14.5px; }
+  .staff-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .staff-form .wide { grid-column: 1 / -1; }
+  .staff-form select { width: 100%; padding: 10px 12px; }
+  .srow { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+  .srow:first-child { border-top: 0; }
+  .srow.off { opacity: .6; }
+  .srow small { display: block; color: var(--muted); font-size: 12.5px; overflow-wrap: anywhere; }
+  .srow .btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .srow .btns select { padding: 5px 8px; font-size: 13px; }
+  .roles { margin: 10px 0 0; padding: 0; list-style: none; font-size: 12.5px; color: var(--muted); display: grid; gap: 3px; }
+  .roles b { color: var(--ink); }
+  #staffMsg { margin-top: 8px; font-size: 13px; font-weight: 600; }
+  #staffMsg.error, #pwMsg.error { color: var(--err); }
+  .lv-as { font-size: 12px; font-weight: 600; padding: 1px 9px; border-radius: 99px; background: var(--soft); color: var(--accent); }
 </style>
 </head>
 <body>
+<div class="login" id="login">
+  <div class="login-card">
+    <h1>Đăng nhập</h1>
+    <p>Dùng tài khoản do quản lý cấp để xem danh sách khách được giao.</p>
+    <form id="lgForm" autocomplete="on">
+      <label class="f" for="lgEmail">Email</label>
+      <input type="email" id="lgEmail" autocomplete="username" required>
+      <label class="f" for="lgPass">Mật khẩu</label>
+      <div class="pw">
+        <input type="password" id="lgPass" autocomplete="current-password" required>
+        <button type="button" class="linkbtn" id="lgToggle" aria-label="Hiện hoặc ẩn mật khẩu">Hiện</button>
+      </div>
+      <button type="submit" class="primary full" id="lgGo">Đăng nhập</button>
+      <div class="login-err" id="lgErr" role="alert"></div>
+    </form>
+  </div>
+</div>
+<div id="app" hidden>
 <header class="top">
   <div class="top-in">
+    <div class="userbar" id="userbar">
+      <span class="me"><span id="meAv"></span><b id="meName"></b><span class="rolebadge" id="meRole"></span></span>
+      <button type="button" class="small" id="btnAccounts" hidden>Tài khoản nhân viên</button>
+      <button type="button" class="small" id="btnPw">Đổi mật khẩu</button>
+      <button type="button" class="small" id="btnOut">Đăng xuất</button>
+    </div>
     <div>
       <h1>Thu thập SĐT khách từ Facebook</h1>
-      <p>Lấy comment hoặc tin nhắn của Page, tự lọc ra số điện thoại và lưu thành danh sách để gọi lại. Mỗi số chỉ được lưu một lần.</p>
+      <p id="topP">Lấy comment hoặc tin nhắn của Page, tự lọc ra số điện thoại và lưu thành danh sách để gọi lại. Mỗi số chỉ được lưu một lần.</p>
     </div>
     <div class="stats" aria-live="polite">
       <div class="stat"><b id="stTotal">0</b><span>số đã lưu</span></div>
-      <div class="stat todo"><b id="stTodo">0</b><span>chưa liên hệ</span></div>
+      <div class="stat todo"><b id="stTodo">0</b><span>chưa gọi</span></div>
+      <div class="stat due"><b id="stDue">0</b><span>đến hạn gọi lại</span></div>
       <div class="stat rs">
         <div class="ring" id="ring" aria-hidden="true"></div>
         <div><b id="stDone">0</b><span>đã liên hệ</span></div>
@@ -401,27 +535,82 @@
       <div id="viewS" role="tabpanel" hidden>
         <div class="toolbar">
           <input type="search" id="q" class="grow" placeholder="Tìm theo số, tên hoặc nội dung" aria-label="Tìm trong danh sách đã lưu">
-          <div class="seg mini" id="leadFilter" role="group" aria-label="Lọc theo trạng thái">
-            <button type="button" class="segbtn" id="fAll" data-f="all" aria-pressed="true">Tất cả</button>
-            <button type="button" class="segbtn" id="fTodo" data-f="todo" aria-pressed="false">Chưa liên hệ</button>
-            <button type="button" class="segbtn" id="fDone" data-f="done" aria-pressed="false">Đã liên hệ</button>
-          </div>
+        </div>
+        <div class="staffbar" id="statusBar" role="group" aria-label="Lọc theo trạng thái"></div>
+        <div class="staffbar" id="staffBar" role="group" aria-label="Lọc theo người tư vấn"></div>
+        <div class="bulk" id="bulkBar" hidden>
+          <span><b id="bulkN">0</b> số đã chọn</span>
+          <select id="bulkSel" aria-label="Phân công cho"></select>
+          <button type="button" class="primary small" id="bulkApply">Phân công</button>
+          <select id="bulkSt" aria-label="Đổi trạng thái thành"></select>
+          <button type="button" class="small" id="bulkStApply">Đổi trạng thái</button>
+          <span class="sp"></span>
+          <button type="button" class="linkbtn" id="bulkClear">Bỏ chọn</button>
         </div>
         <div class="toolbar tools">
+          <label class="chk"><input type="checkbox" id="selAll"> Chọn tất cả đang hiện</label>
+          <select id="sortBy" aria-label="Sắp xếp">
+            <option value="new">Mới nhất trước</option>
+            <option value="old">Cũ nhất trước</option>
+            <option value="todo">Chưa gọi trước</option>
+            <option value="due">Hẹn gọi sớm nhất trước</option>
+          </select>
           <button id="csvS">Tải CSV</button>
           <button class="danger" id="clearAll">Xóa hết</button>
         </div>
-        <div class="list" id="listS"></div>
+        <div class="list cards" id="listS"></div>
         <small class="h" id="sbState" style="margin-top:10px">Đang kết nối Supabase...</small>
         <small class="h" id="rtState" style="margin-top:2px">Realtime: chưa bật</small>
       </div>
     </section>
   </div>
 </div>
+</div>
 
 <dialog id="chatDlg" class="chatdlg" aria-labelledby="chatTitle">
   <div class="chat-h"><b id="chatTitle">Đoạn chat</b><button type="button" class="small" id="chatClose">Đóng</button></div>
   <div class="chat-b" id="chatBody"></div>
+</dialog>
+
+<dialog id="staffDlg" class="chatdlg" style="width:min(680px,94vw)" aria-labelledby="staffTitle">
+  <div class="chat-h"><b id="staffTitle">Tài khoản nhân viên</b><button type="button" class="small" id="staffClose">Đóng</button></div>
+  <div class="chat-b">
+    <div id="staffList"></div>
+    <button type="button" class="full" id="staffSplit">Chia đều số chưa phân công</button>
+    <small class="h">Chia cho các tư vấn viên đang hoạt động, theo thứ tự cũ đến mới. Người đang có ít số nhất được nhận trước.</small>
+    <div class="staff-box">
+      <h3>Thêm tài khoản</h3>
+      <div class="staff-form">
+        <input type="text" id="nsName" placeholder="Tên hiển thị, ví dụ: Lan" aria-label="Tên hiển thị" autocomplete="off">
+        <select id="nsRole" aria-label="Vai trò">
+          <option value="consultant">Tư vấn viên</option>
+          <option value="manager">Trưởng nhóm</option>
+          <option value="admin">Quản lý</option>
+        </select>
+        <input type="email" id="nsEmail" placeholder="Email đăng nhập" aria-label="Email đăng nhập" autocomplete="off">
+        <input type="text" id="nsPass" placeholder="Mật khẩu (từ 6 ký tự)" aria-label="Mật khẩu" autocomplete="off">
+        <button type="button" class="primary wide" id="nsGo">Tạo tài khoản</button>
+      </div>
+      <div id="staffMsg" role="status"></div>
+      <ul class="roles">
+        <li><b>Quản lý</b>: toàn quyền, gồm quét Facebook, xóa số, tạo và khóa tài khoản.</li>
+        <li><b>Trưởng nhóm</b>: xem mọi số, phân công, đổi trạng thái. Không quét Facebook, không xóa, không quản lý tài khoản.</li>
+        <li><b>Tư vấn viên</b>: chỉ thấy số được giao cho mình, được đổi trạng thái, ghi chú, hẹn gọi lại.</li>
+      </ul>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="pwDlg" class="chatdlg" style="width:min(380px,94vw)" aria-labelledby="pwTitle">
+  <div class="chat-h"><b id="pwTitle">Đổi mật khẩu</b><button type="button" class="small" id="pwClose">Đóng</button></div>
+  <div class="chat-b">
+    <label class="f" for="pwNew" style="margin-top:0">Mật khẩu mới</label>
+    <input type="password" id="pwNew" autocomplete="new-password">
+    <label class="f" for="pwNew2">Nhập lại mật khẩu mới</label>
+    <input type="password" id="pwNew2" autocomplete="new-password">
+    <button type="button" class="primary full" id="pwSave">Lưu mật khẩu</button>
+    <div class="h" id="pwMsg" role="status" style="margin-top:8px"></div>
+  </div>
 </dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -446,6 +635,34 @@ let posts = [];     // danh sách bài để chọn
 let leadFilter = "all";
 let src = "l";       // "l" = dán link, "d" = theo khoảng ngày
 
+/* ---------- Đăng nhập, vai trò, trạng thái khách ---------- */
+const STATUS = [
+  { k: "new", t: "Chưa gọi" },
+  { k: "no_answer", t: "Không nghe máy" },
+  { k: "callback", t: "Hẹn gọi lại" },
+  { k: "consulted", t: "Đã tư vấn" },
+  { k: "won", t: "Chốt đơn" },
+  { k: "lost", t: "Không có nhu cầu" }
+];
+const STATUS_LABEL = Object.fromEntries(STATUS.map(s => [s.k, s.t]));
+const ROLE_LABEL = { admin: "Quản lý", manager: "Trưởng nhóm", consultant: "Tư vấn viên" };
+const EMPTY_STAFF = '<div class="empty start"><div class="empty-ico">' + ICON_CHAT + '</div><h3>Chưa có số nào</h3><p>Khi quản lý giao khách cho bạn, số sẽ hiện ở đây.</p></div>';
+let sbc = null, me = null, profiles = [];
+let statusFilter = "all", staffFilter = "all", sortBy = "new", shownPhones = [], pendingRender = false;
+const selSet = new Set();
+const isAdmin = () => !!me && me.role === "admin";
+const canAssign = () => !!me && (me.role === "admin" || me.role === "manager");
+function stOf(r) { return STATUS_LABEL[r.status] ? r.status : (r.contacted ? "consulted" : "new"); }
+function isDue(r) { return stOf(r) === "callback" && !!r.callbackAt && new Date(r.callbackAt).getTime() <= Date.now(); }
+function pname(id) { const p = profiles.find(x => x.id === id); return p ? p.display_name : ""; }
+function toLocalInput(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (isNaN(d)) return "";
+  const p = n => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
 /* ---------- Lưu trữ ---------- */
 // Gộp các bản ghi trùng SĐT (kể cả khác định dạng như +84..., 84..., có dấu cách) thành một.
 function mergeLeads(list) {
@@ -461,10 +678,11 @@ function mergeLeads(list) {
       continue;
     }
     if ((!ex.name || ex.name === "Ẩn danh") && r.name && r.name !== "Ẩn danh") ex.name = r.name;
-    for (const f of ["userId", "message", "commentTime", "link", "commentId", "postId", "postLink", "kind", "convId", "convLink"]) {
+    for (const f of ["userId", "message", "commentTime", "link", "commentId", "postId", "postLink", "kind", "convId", "convLink", "assigneeId", "note", "callbackAt", "statusAt"]) {
       if (!ex[f] && r[f]) ex[f] = r[f];
     }
     ex.contacted = !!(ex.contacted || r.contacted);
+    if ((!ex.status || ex.status === "new") && r.status && r.status !== "new") ex.status = r.status;
     for (const id of ids) if (!ex.commentIds.includes(id)) ex.commentIds.push(id);
     ex.count = ex.commentIds.length || ex.count || 1;
   }
@@ -480,15 +698,26 @@ function setSb(msg, isErr) {
   if (el) { el.textContent = msg; el.className = "h" + (isErr ? " error" : ""); }
   if (isErr) setStatus(msg, true);
 }
+async function accessToken() {
+  try { const { data } = await sbc.auth.getSession(); if (data.session) return data.session.access_token; } catch (e) {}
+  return "";
+}
 async function sb(path, opts) {
   const c = sbCfg();
   if (!c) throw new Error("Chưa điền SUPABASE_URL và SUPABASE_KEY ở đầu phần code.");
+  const tok = await accessToken();
+  if (!tok) throw new Error("Chưa đăng nhập.");
   opts = opts || {};
   const res = await fetch(c.url.replace(/\/+$/, "") + "/rest/v1/" + path, {
     ...opts,
-    headers: { apikey: c.key, Authorization: "Bearer " + c.key, "Content-Type": "application/json", ...(opts.headers || {}) }
+    headers: { apikey: c.key, Authorization: "Bearer " + tok, "Content-Type": "application/json", ...(opts.headers || {}) }
   });
   const text = await res.text();
+  if (res.status === 401) {
+    try { await sbc.auth.signOut(); } catch (e) {}
+    location.reload();
+    throw new Error("Phiên đăng nhập đã hết hạn.");
+  }
   if (!res.ok) {
     let m = text;
     try { const j = JSON.parse(text); m = j.message || j.hint || text; } catch (e) {}
@@ -502,7 +731,8 @@ function toRow(r) {
     comment_time: r.commentTime || "", link: r.link || "", comment_id: r.commentId || "",
     post_id: String(r.postId || ""), post_link: r.postLink || "", kind: r.kind || "",
     conv_id: r.convId || "", conv_link: r.convLink || "", saved_at: r.savedAt || new Date().toISOString(),
-    contacted: !!r.contacted, comment_ids: Array.isArray(r.commentIds) ? r.commentIds : [], count: r.count || 1
+    contacted: stOf(r) !== "new", comment_ids: Array.isArray(r.commentIds) ? r.commentIds : [], count: r.count || 1,
+    status: stOf(r), note: r.note || "", callback_at: r.callbackAt || null, status_at: r.statusAt || null, assignee_id: r.assigneeId || null
   };
 }
 function fromRow(x) {
@@ -511,7 +741,9 @@ function fromRow(x) {
     commentTime: x.comment_time || "", link: x.link || "", commentId: x.comment_id || "",
     postId: x.post_id || "", postLink: x.post_link || "", kind: x.kind || "",
     convId: x.conv_id || "", convLink: x.conv_link || "", savedAt: x.saved_at || "",
-    contacted: !!x.contacted, commentIds: Array.isArray(x.comment_ids) ? x.comment_ids : [], count: x.count || 1
+    contacted: !!x.contacted, commentIds: Array.isArray(x.comment_ids) ? x.comment_ids : [], count: x.count || 1,
+    status: STATUS_LABEL[x.status] ? x.status : (x.contacted ? "consulted" : "new"), note: x.note || "",
+    callbackAt: x.callback_at || "", statusAt: x.status_at || "", assigneeId: x.assignee_id || ""
   };
 }
 // Mọi thay đổi trong danh sách đều gọi persist(): tự đẩy lên Supabase sau khoảng 0,7 giây.
@@ -521,15 +753,30 @@ function persist() {
   pushTimer = setTimeout(cloudPush, 700);
   return true;
 }
+const PATCH_COLS = {
+  manager: ["status", "note", "callback_at", "status_at", "contacted", "name", "assignee_id"],
+  consultant: ["status", "note", "callback_at", "status_at", "contacted", "name"]
+};
 async function cloudPush() {
   clearTimeout(pushTimer);
-  if (!sbCfg()) { setSb("Chưa điền SUPABASE_URL và SUPABASE_KEY ở đầu phần code.", true); return false; }
+  if (!me) return false;
   const rows = saved.map(toRow).filter(r => cloudSnap.get(r.phone) !== JSON.stringify(r));
   try {
-    for (let i = 0; i < rows.length; i += 400) {
-      const chunk = rows.slice(i, i + 400);
-      await sb("fb_leads?on_conflict=phone", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(chunk) });
-      chunk.forEach(r => cloudSnap.set(r.phone, JSON.stringify(r)));
+    if (isAdmin()) {
+      for (let i = 0; i < rows.length; i += 400) {
+        const chunk = rows.slice(i, i + 400);
+        await sb("fb_leads?on_conflict=phone", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(chunk) });
+        chunk.forEach(r => cloudSnap.set(r.phone, JSON.stringify(r)));
+      }
+    } else {
+      // Trưởng nhóm và tư vấn viên chỉ được sửa một số cột: gửi từng dòng bằng PATCH
+      const cols = PATCH_COLS[me.role] || [];
+      for (const r of rows) {
+        const body = {};
+        for (const c of cols) body[c] = r[c];
+        await sb("fb_leads?phone=eq." + encodeURIComponent(r.phone), { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify(body) });
+        cloudSnap.set(r.phone, JSON.stringify(r));
+      }
     }
     pending = false;
     setSb(`Đã đồng bộ Supabase: ${saved.length} số (${new Date().toLocaleTimeString("vi-VN")}).`);
@@ -553,7 +800,7 @@ async function cloudClear() {
 }
 // Kéo danh sách từ Supabase về (server là bản chuẩn). Thay đổi chưa đẩy kịp thì đẩy trước.
 async function cloudSync() {
-  if (syncing) return;
+  if (syncing || !me) return;
   if (!sbCfg()) return setSb("Chưa điền SUPABASE_URL và SUPABASE_KEY ở đầu phần code.", true);
   syncing = true;
   setSb("Đang tải danh sách từ Supabase...");
@@ -571,13 +818,13 @@ async function cloudSync() {
     }
     saved = mergeLeads(remote.map(fromRow));
     // Dòng trên server có SĐT chưa chuẩn hóa: xóa dòng cũ, dòng chuẩn được đẩy lại ngay bên dưới.
-    for (const x of remote) if (normPhone(x.phone) !== x.phone) await sb("fb_leads?phone=eq." + encodeURIComponent(x.phone), { method: "DELETE" });
+    if (isAdmin()) for (const x of remote) if (normPhone(x.phone) !== x.phone) await sb("fb_leads?phone=eq." + encodeURIComponent(x.phone), { method: "DELETE" });
     renderSaved();
     renderComments();
     lastSync = Date.now();
     await cloudPush();
   } catch (e) {
-    setSb("Lỗi tải từ Supabase: " + e.message + " (đã chạy file SQL tạo bảng chưa?)", true);
+    setSb("Lỗi tải từ Supabase: " + e.message + " (đã chạy file phone-setup.sql trên Supabase chưa?)", true);
   } finally { syncing = false; }
 }
 
@@ -706,7 +953,7 @@ function chatActions(parent, rec) {
   b.className = "linkbtn";
   b.textContent = "Xem đoạn chat";
   b.onclick = () => viewChat(rec);
-  parent.appendChild(b);
+  if (isAdmin()) parent.appendChild(b);
   const pid = rec.pageId || (String(rec.postId || "").startsWith("inbox:") ? String(rec.postId).slice(6) : "");
   if (rec.userId && pid) addLink(parent, inboxLink(pid, rec.userId), "Mở trong Business Suite");
   if (rec.convLink) addLink(parent, rec.convLink, "Mở trên Messenger");
@@ -1047,6 +1294,7 @@ async function saveCurrent() {
           kind: c.kind || "comment",
           savedAt: new Date().toISOString(),
           contacted: false,
+          status: "new",
           commentIds: [c.id],
           count: 1
         };
@@ -1085,119 +1333,477 @@ async function saveCurrent() {
   }
 }
 
+/* ---------- Đăng nhập ---------- */
+function showLogin(msg) {
+  $("app").hidden = true;
+  $("login").hidden = false;
+  $("lgErr").textContent = msg || "";
+  $("lgGo").disabled = false;
+  setTimeout(() => $("lgEmail").focus(), 0);
+}
+async function startApp() {
+  if (!window.supabase || !sbCfg()) return showLogin("Không tải được thư viện đăng nhập (Supabase). Kiểm tra mạng rồi tải lại trang.");
+  sbc = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
+  const { data } = await sbc.auth.getSession();
+  if (!data.session) return showLogin();
+  await enterApp(data.session.user);
+}
+async function enterApp(user) {
+  try {
+    const rows = await sb("staff_profiles?select=*&id=eq." + encodeURIComponent(user.id));
+    const p = rows && rows[0];
+    if (!p) throw new Error("Tài khoản này chưa được cấp quyền. Hãy báo quản lý thêm bạn vào danh sách nhân viên.");
+    if (!p.active) throw new Error("Tài khoản đã bị khóa. Liên hệ quản lý.");
+    me = p;
+  } catch (e) {
+    me = null;
+    try { await sbc.auth.signOut(); } catch (x) {}
+    return showLogin(e.message);
+  }
+  $("login").hidden = true;
+  $("app").hidden = false;
+  await loadProfiles();
+  applyRole();
+  cloudSync();
+  startRealtime();
+}
+async function loadProfiles() {
+  try { profiles = (await sb("staff_profiles?select=*&order=created_at.asc")) || []; }
+  catch (e) { profiles = [me]; }
+}
+function applyRole() {
+  $("meName").textContent = me.display_name;
+  $("meRole").textContent = ROLE_LABEL[me.role] || me.role;
+  $("meAv").replaceChildren(avatar(me.display_name));
+  const adm = isAdmin();
+  document.querySelector(".setup").hidden = !adm;
+  document.querySelector(".layout").classList.toggle("solo", !adm);
+  document.querySelector(".live-auto").hidden = !adm;
+  $("btnAccounts").hidden = !adm;
+  $("tabC").hidden = !adm;
+  $("clearAll").hidden = !adm;
+  $("staffBar").hidden = !canAssign();
+  document.querySelector("#viewS label.chk").hidden = !canAssign();
+  if (!adm) {
+    $("topP").textContent = "Danh sách khách được giao cho bạn. Gọi điện, ghi chú và cập nhật trạng thái sau mỗi cuộc gọi.";
+    showTab("s");
+  }
+  renderSaved();
+}
+
 /* ---------- Danh sách đã lưu ---------- */
-function renderSaved() {
+function leadTs(r) { const d = new Date(r.savedAt || r.commentTime || 0).getTime(); return isNaN(d) ? 0 : d; }
+function searchOk(r, q, qd) {
+  return !q || (qd && r.phone.includes(qd)) || (r.name || "").toLowerCase().includes(q) ||
+    (r.message || "").toLowerCase().includes(q) || (r.note || "").toLowerCase().includes(q) ||
+    pname(r.assigneeId).toLowerCase().includes(q);
+}
+function changeStatus(list, k) {
+  const now = new Date().toISOString();
+  for (const r of list) {
+    if (stOf(r) === k) continue;
+    r.status = k;
+    r.statusAt = now;
+    r.contacted = k !== "new";
+    if (k === "callback") {
+      if (!r.callbackAt) { const t = new Date(); t.setDate(t.getDate() + 1); t.setHours(9, 0, 0, 0); r.callbackAt = t.toISOString(); }
+    } else r.callbackAt = "";
+  }
+  persist();
+}
+function setAssignee(list, id) {
+  for (const r of list) r.assigneeId = id || "";
+  persist();
+}
+function activeProfiles() { return profiles.filter(p => p.active); }
+
+function renderStats() {
+  const total = saved.length;
+  const todo = saved.filter(r => stOf(r) === "new").length;
+  const done = total - todo;
+  $("cntS").textContent = total;
+  $("stTotal").textContent = total;
+  $("stTodo").textContent = todo;
+  $("stDue").textContent = saved.filter(isDue).length;
+  $("stDone").textContent = done;
+  $("ring").style.setProperty("--p", total ? Math.round(done / total * 100) : 0);
   renderLive();
-  $("cntS").textContent = saved.length;
-  const todoN = saved.filter(r => !r.contacted).length;
-  const doneN = saved.length - todoN;
-  $("stTotal").textContent = saved.length;
-  $("stTodo").textContent = todoN;
-  $("stDone").textContent = doneN;
-  $("ring").style.setProperty("--p", saved.length ? Math.round(doneN / saved.length * 100) : 0);
-  $("fAll").textContent = `Tất cả ${saved.length}`;
-  $("fTodo").textContent = `Chưa liên hệ ${todoN}`;
-  $("fDone").textContent = `Đã liên hệ ${doneN}`;
-  const box = $("listS");
-  box.innerHTML = "";
-  const q = $("q").value.trim().toLowerCase();
-  const qd = q.replace(/\D/g, "");
-  const rows = saved.filter(r =>
-    (leadFilter === "all" || (leadFilter === "done") === !!r.contacted) &&
-    (!q ||
-      (qd && r.phone.includes(qd)) ||
-      (r.name || "").toLowerCase().includes(q) ||
-      (r.message || "").toLowerCase().includes(q)));
-  $("csvS").disabled = $("clearAll").disabled = saved.length === 0;
+}
 
-  if (!saved.length) {
-    box.innerHTML = EMPTY_SAVED;
-    return;
-  }
-  if (!rows.length) {
-    box.innerHTML = '<div class="empty">Không tìm thấy kết quả.</div>';
-    return;
-  }
-  for (const r of rows) {
-    const d = document.createElement("article");
-    d.className = "item lead " + (r.contacted ? "done" : "todo");
-
-    const num = document.createElement("div");
-    const n = document.createElement("div");
-    n.className = "num";
-    n.textContent = fmtPhone(r.phone);
-    const tm = document.createElement("div");
-    tm.className = "times";
-    tm.textContent = r.count > 1 ? `Xuất hiện ${r.count} lần` : "Xuất hiện 1 lần";
-    num.append(n, tm);
-
-    const body = document.createElement("div");
-    const nm = document.createElement("div");
-    const nameEl = document.createElement("b");
-    nameEl.textContent = r.name || "Ẩn danh";
-    const editBtn = document.createElement("button");
-    editBtn.type = "button";
-    editBtn.className = "linkbtn";
-    editBtn.textContent = "Sửa tên";
-    editBtn.onclick = () => startInlineEdit(nm, nameEl, editBtn, r.name, v => {
-      if (v !== null) {
-        r.name = v || "Ẩn danh";
-        persist();
-      }
-      renderSaved();
-      renderComments();
+function mkChip(bar, o) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "chip" + (o.cls ? " " + o.cls : "");
+  b.setAttribute("aria-pressed", !!o.on);
+  if (o.av) b.append(avatar(o.av));
+  if (o.dot) { const i = document.createElement("i"); i.className = "dot"; b.append(i); }
+  const s = document.createElement("span");
+  s.textContent = o.label;
+  b.append(s);
+  if (o.n !== undefined) { const c = document.createElement("span"); c.className = "count"; c.textContent = o.n; b.append(c); }
+  b.onclick = o.click;
+  bar.append(b);
+}
+function renderStatusBar(list) {
+  const bar = $("statusBar");
+  bar.innerHTML = "";
+  mkChip(bar, { label: "Tất cả", n: list.length, on: statusFilter === "all", click: () => { statusFilter = "all"; renderSaved(); } });
+  for (const s of STATUS) {
+    mkChip(bar, {
+      label: s.t, dot: true, cls: "stc st-" + s.k, on: statusFilter === s.k,
+      n: list.filter(r => stOf(r) === s.k).length,
+      click: () => { statusFilter = s.k; renderSaved(); }
     });
-    const when = document.createElement("span");
-    when.className = "meta";
-    when.textContent = fmtTime(r.commentTime);
-    nm.className = "who";
-    nm.append(avatar(r.name), nameEl, editBtn, when);
-    const msg = document.createElement("p");
-    msg.style.margin = "2px 0 0";
-    msg.style.whiteSpace = "pre-wrap";
-    msg.style.overflowWrap = "anywhere";
-    msg.textContent = r.message;
-    body.append(nm, msg);
-    const lk = document.createElement("div");
-    lk.className = "foot";
-    const isMsg = r.kind === "message" || String(r.postId).startsWith("inbox:");
-    if (isMsg) chatActions(lk, r);
-    else if (r.link) addLink(lk, r.link, linkLabel(r.kind || "comment"));
-    if (r.postLink && r.postLink !== r.link) addLink(lk, r.postLink, "Bài viết gốc");
-    if (lk.childNodes.length) body.appendChild(lk);
+  }
+}
+function renderStaffBar(list) {
+  const bar = $("staffBar");
+  bar.innerHTML = "";
+  if (!canAssign()) return;
+  const cnt = new Map();
+  let none = 0;
+  for (const r of list) { if (r.assigneeId) cnt.set(r.assigneeId, (cnt.get(r.assigneeId) || 0) + 1); else none++; }
+  const people = profiles.filter(p => (p.active && p.role !== "admin") || cnt.get(p.id));
+  if (staffFilter !== "all" && staffFilter !== "none" && !profiles.some(p => p.id === staffFilter)) staffFilter = "all";
+  mkChip(bar, { label: "Tất cả người", n: list.length, on: staffFilter === "all", click: () => { staffFilter = "all"; renderSaved(); } });
+  mkChip(bar, { label: "Chưa phân công", n: none, on: staffFilter === "none", click: () => { staffFilter = "none"; renderSaved(); } });
+  for (const p of people) {
+    mkChip(bar, { label: p.display_name, av: p.display_name, cls: "hasav", n: cnt.get(p.id) || 0, on: staffFilter === p.id, click: () => { staffFilter = p.id; renderSaved(); } });
+  }
+  if (isAdmin()) mkChip(bar, { label: "Quản lý tài khoản", cls: "add", on: false, click: openStaff });
+}
 
-    const acts = document.createElement("div");
-    acts.className = "acts";
-    const tg = document.createElement("button");
-    tg.type = "button";
-    tg.className = "tog" + (r.contacted ? " on" : "");
-    tg.setAttribute("aria-pressed", !!r.contacted);
-    tg.textContent = r.contacted ? "Đã liên hệ" : "Đánh dấu đã liên hệ";
-    tg.onclick = () => { r.contacted = !r.contacted; persist(); renderSaved(); };
-    num.append(tg);
-    const copy = document.createElement("button");
-    copy.className = "small";
-    copy.textContent = "Copy số";
-    copy.onclick = async () => {
-      try { await navigator.clipboard.writeText(r.phone); copy.textContent = "Đã copy"; }
-      catch (e) { copy.textContent = r.phone; }
-      setTimeout(() => { copy.textContent = "Copy số"; }, 1400);
+function fillSelect(sel, current, first, items, extra) {
+  sel.innerHTML = "";
+  const add = (v, t) => { const o = document.createElement("option"); o.value = v; o.textContent = t; sel.append(o); };
+  if (first !== null) add("", first);
+  for (const [v, t] of items) add(v, t);
+  for (const [v, t] of extra || []) add(v, t);
+  sel.value = current;
+  if (sel.value !== current) sel.value = "";
+}
+function fillBulk() {
+  fillSelect($("bulkSel"), $("bulkSel").value, "Phân công cho...", activeProfiles().map(p => [p.id, p.display_name]), [["__none", "Bỏ phân công"]]);
+  fillSelect($("bulkSt"), $("bulkSt").value, "Đổi trạng thái thành...", STATUS.map(s => [s.k, s.t]));
+}
+function updateBulk() {
+  $("bulkBar").hidden = !canAssign() || selSet.size === 0;
+  $("bulkN").textContent = selSet.size;
+  const n = shownPhones.filter(p => selSet.has(p)).length;
+  $("selAll").checked = shownPhones.length > 0 && n === shownPhones.length;
+  $("selAll").indeterminate = n > 0 && n < shownPhones.length;
+  $("selAll").disabled = shownPhones.length === 0;
+}
+
+function leadCard(r) {
+  const st = stOf(r);
+  const showPick = canAssign();
+  const d = document.createElement("article");
+  d.className = "item lead st-" + st + (showPick ? "" : " nopick") + (selSet.has(r.phone) ? " sel" : "");
+
+  let pick = null;
+  if (showPick) {
+    pick = document.createElement("input");
+    pick.type = "checkbox";
+    pick.className = "pickbox";
+    pick.checked = selSet.has(r.phone);
+    pick.setAttribute("aria-label", "Chọn số " + r.phone);
+    pick.onchange = () => {
+      if (pick.checked) selSet.add(r.phone); else selSet.delete(r.phone);
+      d.classList.toggle("sel", pick.checked);
+      updateBulk();
     };
+  }
+
+  // Cột trái: số, số lần xuất hiện, trạng thái, hẹn gọi lại
+  const left = document.createElement("div");
+  left.className = "lead-l";
+  const n = document.createElement("div");
+  n.className = "num";
+  n.textContent = fmtPhone(r.phone);
+  const tm = document.createElement("div");
+  tm.className = "times";
+  tm.textContent = r.count > 1 ? `Xuất hiện ${r.count} lần` : "Xuất hiện 1 lần";
+  const ss = document.createElement("select");
+  ss.className = "stsel";
+  ss.setAttribute("aria-label", "Trạng thái của số " + r.phone);
+  fillSelect(ss, st, null, STATUS.map(s => [s.k, s.t]));
+  ss.onchange = () => { changeStatus([r], ss.value); renderSaved(); };
+  left.append(n, tm, ss);
+  if (st === "callback") {
+    const cb = document.createElement("input");
+    cb.type = "datetime-local";
+    cb.className = "cbat";
+    cb.value = toLocalInput(r.callbackAt);
+    cb.setAttribute("aria-label", "Hẹn gọi lại lúc");
+    cb.onchange = () => {
+      r.callbackAt = cb.value ? new Date(cb.value).toISOString() : "";
+      persist();
+      renderStats();
+    };
+    left.append(cb);
+    if (isDue(r)) {
+      const due = document.createElement("span");
+      due.className = "badge due";
+      due.textContent = "Đến hạn gọi lại";
+      left.append(due);
+    }
+  }
+
+  // Giữa: tên, thời gian, nội dung, ghi chú, liên kết
+  const body = document.createElement("div");
+  const nm = document.createElement("div");
+  nm.className = "who";
+  const nameEl = document.createElement("b");
+  nameEl.textContent = r.name || "Ẩn danh";
+  const editBtn = document.createElement("button");
+  editBtn.type = "button";
+  editBtn.className = "linkbtn";
+  editBtn.textContent = "Sửa tên";
+  editBtn.onclick = () => startInlineEdit(nm, nameEl, editBtn, r.name, v => {
+    if (v !== null) { r.name = v || "Ẩn danh"; persist(); }
+    renderSaved();
+    renderComments();
+  });
+  const when = document.createElement("span");
+  when.className = "meta";
+  when.textContent = fmtTime(r.commentTime);
+  nm.append(avatar(r.name), nameEl, editBtn, when);
+  body.append(nm);
+  if (r.message) {
+    const quote = document.createElement("div");
+    quote.className = "quote";
+    appendWithMarks(quote, r.message);
+    if (r.message.length > 220) {
+      quote.classList.add("clamp");
+      quote.title = "Bấm để xem hết";
+      quote.onclick = () => quote.classList.toggle("clamp");
+    }
+    body.append(quote);
+  }
+  const note = document.createElement("textarea");
+  note.className = "notebox";
+  note.rows = 2;
+  note.placeholder = "Ghi chú sau cuộc gọi...";
+  note.setAttribute("aria-label", "Ghi chú của số " + r.phone);
+  note.value = r.note || "";
+  note.onchange = () => { r.note = note.value.trim(); persist(); };
+  body.append(note);
+  const lk = document.createElement("div");
+  lk.className = "foot";
+  const isMsg = r.kind === "message" || String(r.postId).startsWith("inbox:");
+  if (isMsg) chatActions(lk, r);
+  else if (r.link) addLink(lk, r.link, linkLabel(r.kind || "comment"));
+  if (r.postLink && r.postLink !== r.link) addLink(lk, r.postLink, "Bài viết gốc");
+  if (lk.childNodes.length) body.appendChild(lk);
+
+  // Cột phải: người tư vấn (nếu có quyền), gọi, copy, xóa
+  const acts = document.createElement("div");
+  acts.className = "acts";
+  if (canAssign()) {
+    const as = document.createElement("div");
+    as.className = "assign" + (r.assigneeId ? " has" : "");
+    const cap = document.createElement("span");
+    cap.textContent = "Người tư vấn";
+    const row = document.createElement("div");
+    row.className = "arow";
+    const sel = document.createElement("select");
+    sel.setAttribute("aria-label", "Người tư vấn của số " + r.phone);
+    const items = activeProfiles().map(p => [p.id, p.display_name]);
+    if (r.assigneeId && !items.some(x => x[0] === r.assigneeId) && pname(r.assigneeId)) items.push([r.assigneeId, pname(r.assigneeId) + " (đã khóa)"]);
+    fillSelect(sel, r.assigneeId || "", "Chưa phân công", items);
+    sel.onchange = () => { setAssignee([r], sel.value); renderSaved(); };
+    if (r.assigneeId && pname(r.assigneeId)) row.append(avatar(pname(r.assigneeId)));
+    row.append(sel);
+    as.append(cap, row);
+    acts.append(as);
+  }
+  const btns = document.createElement("div");
+  btns.className = "btns";
+  const call = document.createElement("a");
+  call.className = "btnlink";
+  call.href = "tel:" + r.phone;
+  call.textContent = "Gọi";
+  const copy = document.createElement("button");
+  copy.className = "small";
+  copy.textContent = "Copy số";
+  copy.onclick = async () => {
+    try { await navigator.clipboard.writeText(r.phone); copy.textContent = "Đã copy"; }
+    catch (e) { copy.textContent = r.phone; }
+    setTimeout(() => { copy.textContent = "Copy số"; }, 1400);
+  };
+  btns.append(call, copy);
+  if (isAdmin()) {
     const del = document.createElement("button");
     del.className = "small danger";
     del.textContent = "Xóa";
     del.onclick = () => {
       saved = saved.filter(x => x.phone !== r.phone);
+      selSet.delete(r.phone);
       cloudDelete(r.phone);
       persist();
       renderSaved();
       renderComments();
     };
-    acts.append(copy, del);
-
-    d.append(num, body, acts);
-    box.appendChild(d);
+    btns.append(del);
   }
+  acts.append(btns);
+
+  if (pick) d.append(pick);
+  d.append(left, body, acts);
+  return d;
+}
+
+function renderSaved() {
+  // Đang gõ ghi chú hoặc chọn giờ hẹn thì chưa vẽ lại, tránh mất chữ đang gõ.
+  const ae = document.activeElement;
+  if (ae && ae.classList && (ae.classList.contains("notebox") || ae.classList.contains("cbat")) && $("listS").contains(ae)) {
+    pendingRender = true;
+    renderStats();
+    return;
+  }
+  pendingRender = false;
+  renderStats();
+  const box = $("listS");
+  box.innerHTML = "";
+  const q = $("q").value.trim().toLowerCase();
+  const qd = q.replace(/\D/g, "");
+  const qOk = r => searchOk(r, q, qd);
+  const stOk = r => statusFilter === "all" || stOf(r) === statusFilter;
+  const fOk = r => staffFilter === "all" || (staffFilter === "none" ? !r.assigneeId : r.assigneeId === staffFilter);
+  renderStatusBar(saved.filter(r => qOk(r) && fOk(r)));
+  renderStaffBar(saved.filter(r => qOk(r) && stOk(r)));
+  const rows = saved.filter(r => qOk(r) && stOk(r) && fOk(r));
+  if (sortBy === "old") rows.sort((a, b) => leadTs(a) - leadTs(b));
+  else if (sortBy === "todo") rows.sort((a, b) => ((stOf(b) === "new") - (stOf(a) === "new")) || (leadTs(b) - leadTs(a)));
+  else if (sortBy === "due") {
+    const key = r => stOf(r) === "callback" && r.callbackAt ? new Date(r.callbackAt).getTime() : Infinity;
+    rows.sort((a, b) => key(a) === key(b) ? leadTs(b) - leadTs(a) : key(a) - key(b));
+  } else rows.sort((a, b) => leadTs(b) - leadTs(a));
+  shownPhones = rows.map(r => r.phone);
+  const shown = new Set(shownPhones);
+  for (const p of [...selSet]) if (!shown.has(p)) selSet.delete(p);
+  fillBulk();
+  updateBulk();
+  $("csvS").disabled = $("clearAll").disabled = saved.length === 0;
+
+  if (!saved.length) {
+    box.innerHTML = isAdmin() ? EMPTY_SAVED : EMPTY_STAFF;
+    return;
+  }
+  if (!rows.length) {
+    box.innerHTML = '<div class="empty">Không có số nào khớp bộ lọc.</div>';
+    return;
+  }
+  for (const r of rows) box.appendChild(leadCard(r));
+}
+
+/* ---------- Hộp tài khoản nhân viên (chỉ Quản lý) ---------- */
+function staffMsg(t, isErr) { const el = $("staffMsg"); el.textContent = t || ""; el.className = isErr ? "error" : ""; }
+function openStaff() { staffMsg(""); renderStaffDlg(); $("staffDlg").showModal(); }
+function renderStaffDlg() {
+  const box = $("staffList");
+  box.innerHTML = "";
+  for (const p of profiles) {
+    const mine = saved.filter(r => r.assigneeId === p.id);
+    const todo = mine.filter(r => stOf(r) === "new").length;
+    const self = p.id === me.id;
+    const row = document.createElement("div");
+    row.className = "srow" + (p.active ? "" : " off");
+    const info = document.createElement("div");
+    const b = document.createElement("b");
+    b.textContent = p.display_name + (self ? " (bạn)" : "");
+    const s = document.createElement("small");
+    s.textContent = `${p.email} · ${mine.length} số, ${todo} chưa gọi` + (p.active ? "" : " · đã khóa");
+    info.append(b, s);
+    const btns = document.createElement("div");
+    btns.className = "btns";
+    const rs = document.createElement("select");
+    rs.setAttribute("aria-label", "Vai trò của " + p.display_name);
+    fillSelect(rs, p.role, null, Object.entries(ROLE_LABEL));
+    rs.disabled = self;
+    rs.onchange = () => patchProfile(p, { role: rs.value });
+    btns.append(rs);
+    if (!self) {
+      const lk = document.createElement("button");
+      lk.type = "button"; lk.className = "small"; lk.textContent = p.active ? "Khóa" : "Mở khóa";
+      lk.onclick = () => patchProfile(p, { active: !p.active });
+      const rm = document.createElement("button");
+      rm.type = "button"; rm.className = "small danger"; rm.textContent = "Gỡ";
+      rm.onclick = () => removeProfile(p);
+      btns.append(lk, rm);
+    }
+    row.append(avatar(p.display_name), info, btns);
+    box.append(row);
+  }
+  const un = saved.filter(r => !r.assigneeId).length;
+  const sp = $("staffSplit");
+  sp.textContent = `Chia đều ${un} số chưa phân công`;
+  sp.disabled = !un || !profiles.some(p => p.active && p.role === "consultant");
+}
+async function patchProfile(p, body) {
+  try {
+    await sb("staff_profiles?id=eq." + encodeURIComponent(p.id), { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify(body) });
+    Object.assign(p, body);
+    staffMsg("");
+  } catch (e) { staffMsg("Không lưu được: " + e.message, true); }
+  renderStaffDlg();
+  renderSaved();
+}
+async function removeProfile(p) {
+  const mine = saved.filter(r => r.assigneeId === p.id);
+  const msg = `Gỡ “${p.display_name}” khỏi danh sách nhân viên? Người này sẽ không đăng nhập xem được dữ liệu nữa.` + (mine.length ? ` ${mine.length} số đang giao cho họ sẽ về “Chưa phân công”.` : "");
+  if (!confirm(msg)) return;
+  try {
+    await sb("staff_profiles?id=eq." + encodeURIComponent(p.id), { method: "DELETE" });
+    profiles = profiles.filter(x => x.id !== p.id);
+    for (const r of mine) { r.assigneeId = ""; cloudSnap.set(r.phone, JSON.stringify(toRow(r))); }
+    if (staffFilter === p.id) staffFilter = "all";
+    staffMsg("");
+  } catch (e) { staffMsg("Không gỡ được: " + e.message, true); }
+  renderStaffDlg();
+  renderSaved();
+}
+async function createStaff() {
+  const name = $("nsName").value.trim(), email = $("nsEmail").value.trim(), pw = $("nsPass").value, role = $("nsRole").value;
+  if (!name || !email) return staffMsg("Nhập tên hiển thị và email.", true);
+  if (pw.length < 6) return staffMsg("Mật khẩu cần từ 6 ký tự.", true);
+  $("nsGo").disabled = true;
+  staffMsg("Đang tạo tài khoản...");
+  try {
+    // Dùng một kết nối riêng để tạo tài khoản mà không làm mất phiên đăng nhập của Quản lý.
+    const tmp = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: "sb-tmp-signup" } });
+    const { data, error } = await tmp.auth.signUp({ email, password: pw });
+    if (error) throw new Error(/registered|already/i.test(error.message) ? "Email này đã có tài khoản. Nếu cần cấp lại quyền, xóa tài khoản đó ở Supabase > Authentication > Users rồi tạo lại." : error.message);
+    const u = data && data.user;
+    if (!u || !u.id) throw new Error("Không lấy được ID tài khoản mới.");
+    if (u.identities && u.identities.length === 0) throw new Error("Email này đã có tài khoản.");
+    await sb("staff_profiles", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ id: u.id, email, display_name: name, role }) });
+    await loadProfiles();
+    $("nsName").value = $("nsEmail").value = $("nsPass").value = "";
+    staffMsg(`Đã tạo tài khoản ${email}. Gửi email và mật khẩu cho nhân viên để đăng nhập.`);
+    renderStaffDlg();
+    renderSaved();
+  } catch (e) { staffMsg(e.message, true); }
+  $("nsGo").disabled = false;
+}
+function splitEvenly() {
+  const names = profiles.filter(p => p.active && p.role === "consultant");
+  const un = saved.filter(r => !r.assigneeId).sort((a, b) => leadTs(a) - leadTs(b));
+  if (!names.length || !un.length) return;
+  if (!confirm(`Chia đều ${un.length} số chưa phân công cho ${names.length} tư vấn viên: ${names.map(p => p.display_name).join(", ")}?`)) return;
+  const load = new Map(names.map(p => [p.id, saved.filter(r => r.assigneeId === p.id).length]));
+  const groups = new Map(names.map(p => [p.id, []]));
+  for (const r of un) {
+    let best = names[0].id;
+    for (const p of names) if (load.get(p.id) < load.get(best)) best = p.id;
+    groups.get(best).push(r);
+    load.set(best, load.get(best) + 1);
+  }
+  for (const [id, list] of groups) if (list.length) setAssignee(list, id);
+  setStatus(`Đã chia ${un.length} số cho ${names.length} tư vấn viên.`);
+  renderStaffDlg();
+  renderSaved();
 }
 
 /* ---------- Xuất / nhập ---------- */
@@ -1228,9 +1834,9 @@ $("csvC").onclick = () => {
 };
 
 $("csvS").onclick = () => {
-  const rows = [["sdt", "ten", "id_nguoi_comment", "noi_dung", "thoi_gian_comment", "link", "so_lan_xuat_hien", "da_lien_he", "ngay_luu", "bai_viet"].map(cell).join(",")];
+  const rows = [["sdt", "ten", "id_nguoi_comment", "noi_dung", "thoi_gian_comment", "link", "so_lan_xuat_hien", "trang_thai", "nguoi_tu_van", "ghi_chu", "hen_goi_lai", "ngay_luu", "bai_viet"].map(cell).join(",")];
   for (const r of saved) {
-    rows.push([phoneCell(r.phone), cell(r.name), cell(r.userId), cell(r.message), cell(r.commentTime), cell(r.link), cell(r.count), cell(r.contacted ? "Rồi" : "Chưa"), cell(r.savedAt), cell(r.postId)].join(","));
+    rows.push([phoneCell(r.phone), cell(r.name), cell(r.userId), cell(r.message), cell(r.commentTime), cell(r.link), cell(r.count), cell(STATUS_LABEL[stOf(r)]), cell(pname(r.assigneeId)), cell(r.note || ""), cell(r.callbackAt || ""), cell(r.savedAt), cell(r.postId)].join(","));
   }
   download(`danh-sach-sdt-${stamp()}.csv`, toCSV(rows), "text/csv");
 };
@@ -1238,6 +1844,7 @@ $("csvS").onclick = () => {
 $("clearAll").onclick = () => {
   if (!confirm(`Xóa toàn bộ ${saved.length} số đã lưu? Không hoàn tác được.`)) return;
   saved = [];
+  selSet.clear();
   cloudClear();
   persist();
   renderSaved();
@@ -1497,13 +2104,6 @@ $("exclude").oninput = () => { if (comments.length) { recomputePhones(); renderC
 $("save").onclick = saveCurrent;
 $("q").oninput = renderSaved;
 
-document.querySelectorAll("#leadFilter .segbtn").forEach(b => {
-  b.onclick = () => {
-    leadFilter = b.dataset.f;
-    document.querySelectorAll("#leadFilter .segbtn").forEach(x => x.setAttribute("aria-pressed", x === b));
-    renderSaved();
-  };
-});
 $("chatClose").onclick = () => $("chatDlg").close();
 $("chatDlg").addEventListener("click", e => { if (e.target === $("chatDlg")) $("chatDlg").close(); });
 document.addEventListener("visibilitychange", () => {
@@ -1545,7 +2145,7 @@ function renderLive() {
   }
   for (const r of recent) {
     const row = document.createElement("div");
-    row.className = "lv" + (liveNew.has(r.phone) ? " new" : "") + (r.contacted ? " done" : "");
+    row.className = "lv" + (liveNew.has(r.phone) ? " new" : "") + (stOf(r) !== "new" ? " done" : "");
     row.tabIndex = 0;
     row.setAttribute("role", "button");
     const body = document.createElement("div");
@@ -1555,12 +2155,13 @@ function renderLive() {
     const ph = document.createElement("span"); ph.className = "lv-phone"; ph.textContent = fmtPhone(r.phone);
     const nm = document.createElement("span"); nm.className = "lv-name"; nm.textContent = r.name || "Ẩn danh";
     top.append(ph, nm);
+    if (canAssign() && r.assigneeId && pname(r.assigneeId)) { const as = document.createElement("span"); as.className = "lv-as"; as.textContent = "Tư vấn: " + pname(r.assigneeId); top.append(as); }
     const msg = document.createElement("div"); msg.className = "lv-msg"; msg.textContent = r.message || "";
     body.append(top, msg);
     const tm = document.createElement("div");
     tm.className = "lv-time";
     if (liveNew.has(r.phone)) { const tag = document.createElement("span"); tag.className = "tag"; tag.textContent = "MỚI"; tm.append(tag); }
-    const when = document.createElement("span"); when.textContent = r.contacted ? "Đã liên hệ" : ago(ts(r)); tm.append(when);
+    const when = document.createElement("span"); when.textContent = stOf(r) !== "new" ? STATUS_LABEL[stOf(r)] : ago(ts(r)); tm.append(when);
     row.append(avatar(r.name), body, tm);
     const open = () => { liveNew.delete(r.phone); showTab("s"); renderLive(); $("tabS").scrollIntoView({ behavior: "smooth", block: "start" }); };
     row.onclick = open;
@@ -1586,7 +2187,7 @@ function stopAuto(msg, isErr) {
   setAuto(msg || "Tắt.", isErr);
 }
 async function autoScanOnce() {
-  if (autoBusy || syncing) return;
+  if (autoBusy || syncing || !isAdmin()) return;
   const token = $("token").value.trim();
   if (!token) return stopAuto("Chưa có access token. Dán token ở cột bên trái rồi bật lại.", true);
   autoBusy = true;
@@ -1608,7 +2209,7 @@ async function autoScanOnce() {
               phone: ph, name: nameOf(c), userId: (c.from && c.from.id) || "", convId: "", convLink: "",
               message: c.message || "", commentTime: c.created_time || "", link: c.permalink_url || "",
               commentId: c.id, postId: p.id, postLink: absUrl(p.permalink_url), kind: "comment",
-              savedAt: new Date().toISOString(), contacted: false, commentIds: [c.id], count: 1
+              savedAt: new Date().toISOString(), contacted: false, status: "new", commentIds: [c.id], count: 1
             };
             saved.unshift(r);
             map.set(ph, r);
@@ -1675,11 +2276,13 @@ function notifyNew() {
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) { unseen = 0; document.title = BASE_TITLE; }
 });
-function startRealtime() {
+async function startRealtime() {
   const c = sbCfg();
   if (!c || rtChannel) return;
   if (!window.supabase) return setRt("Realtime: không tải được thư viện Supabase.", true);
-  rtClient = window.supabase.createClient(c.url, c.key);
+  rtClient = sbc;
+  const t = await accessToken();
+  if (t) rtClient.realtime.setAuth(t);
   rtChannel = rtClient.channel("fb_leads_live")
     .on("postgres_changes", { event: "*", schema: "public", table: "fb_leads" }, p => {
       let fresh = null;
@@ -1707,12 +2310,82 @@ function startRealtime() {
     });
 }
 
+$("sortBy").onchange = () => { sortBy = $("sortBy").value; renderSaved(); };
+$("selAll").onchange = () => {
+  for (const p of shownPhones) { if ($("selAll").checked) selSet.add(p); else selSet.delete(p); }
+  renderSaved();
+};
+$("listS").addEventListener("focusout", () => { if (pendingRender) setTimeout(renderSaved, 0); });
+$("bulkClear").onclick = () => { selSet.clear(); renderSaved(); };
+$("bulkApply").onclick = () => {
+  const list = saved.filter(r => selSet.has(r.phone));
+  const v = $("bulkSel").value;
+  if (!list.length) return;
+  if (!v) return setStatus("Chọn người tư vấn ở ô bên cạnh rồi bấm Phân công.", true);
+  setAssignee(list, v === "__none" ? "" : v);
+  setStatus(v === "__none" ? `Đã bỏ phân công ${list.length} số.` : `Đã giao ${list.length} số cho ${pname(v)}.`);
+  selSet.clear();
+  $("bulkSel").value = "";
+  renderSaved();
+};
+$("bulkStApply").onclick = () => {
+  const list = saved.filter(r => selSet.has(r.phone));
+  const v = $("bulkSt").value;
+  if (!list.length) return;
+  if (!v) return setStatus("Chọn trạng thái ở ô bên cạnh rồi bấm Đổi trạng thái.", true);
+  changeStatus(list, v);
+  setStatus(`Đã chuyển ${list.length} số sang “${STATUS_LABEL[v]}”.`);
+  selSet.clear();
+  $("bulkSt").value = "";
+  renderSaved();
+};
+
+/* Đăng nhập, đăng xuất, đổi mật khẩu, tài khoản */
+$("lgToggle").onclick = () => {
+  const show = $("lgPass").type === "password";
+  $("lgPass").type = show ? "text" : "password";
+  $("lgToggle").textContent = show ? "Ẩn" : "Hiện";
+};
+$("lgForm").onsubmit = async e => {
+  e.preventDefault();
+  if (!sbc) return showLogin("Chưa kết nối được Supabase. Tải lại trang.");
+  $("lgGo").disabled = true;
+  $("lgErr").textContent = "";
+  const { data, error } = await sbc.auth.signInWithPassword({ email: $("lgEmail").value.trim(), password: $("lgPass").value });
+  if (error) {
+    $("lgGo").disabled = false;
+    $("lgErr").textContent = /invalid login/i.test(error.message) ? "Sai email hoặc mật khẩu." : error.message;
+    return;
+  }
+  $("lgPass").value = "";
+  await enterApp(data.user);
+};
+$("btnOut").onclick = async () => { try { await sbc.auth.signOut(); } catch (e) {} location.reload(); };
+$("btnAccounts").onclick = openStaff;
+$("staffClose").onclick = () => $("staffDlg").close();
+$("staffDlg").addEventListener("click", e => { if (e.target === $("staffDlg")) $("staffDlg").close(); });
+$("nsGo").onclick = createStaff;
+$("staffSplit").onclick = splitEvenly;
+$("btnPw").onclick = () => { $("pwNew").value = $("pwNew2").value = ""; $("pwMsg").textContent = ""; $("pwMsg").className = "h"; $("pwDlg").showModal(); };
+$("pwClose").onclick = () => $("pwDlg").close();
+$("pwSave").onclick = async () => {
+  const a = $("pwNew").value, b = $("pwNew2").value, msg = $("pwMsg");
+  msg.className = "h error";
+  if (a.length < 6) return void (msg.textContent = "Mật khẩu cần từ 6 ký tự.");
+  if (a !== b) return void (msg.textContent = "Hai lần nhập chưa giống nhau.");
+  const { error } = await sbc.auth.updateUser({ password: a });
+  if (error) return void (msg.textContent = "Không đổi được: " + error.message);
+  msg.className = "h";
+  msg.textContent = "Đã đổi mật khẩu.";
+  setTimeout(() => $("pwDlg").close(), 900);
+};
+setInterval(() => { if (me && !isAdmin() && !document.hidden) cloudSync(); }, 90000);
+
 updateExCount();
 updateSource();
 renderComments();
 renderSaved();
-cloudSync();
-startRealtime();
+startApp();
 </script>
 </body>
 </html>
