@@ -745,7 +745,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         ['ten', 'Họ tên', ['account_name', 'customer_name', 'full_name', 'name', 'contact_name']],
         ['dt', 'Điện thoại', ['office_tel', 'tel', 'mobile', 'phone', 'contact_mobile', 'tel_1']],
         ['em', 'Email', ['office_email', 'email', 'contact_email']],
-        ['dc', 'Địa chỉ', ['billing_address', 'shipping_address', 'address']],
+        ['dc', 'Địa chỉ', ['shipping_address', 'billing_address', 'address']],
         ['ns', 'Năm sinh / ngày sinh', ['birthday', 'birth_date', 'date_of_birth', 'dob']],
         ['tt', 'Tình trạng', ['description', 'note', 'notes']],
         ['bm', 'Năm sinh, chiều cao, cân nặng (VD: 1986, 148cm, 57kg)', ['custom_field13']],
@@ -785,7 +785,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     function mRebuild() {
         const c = {}; MF.forEach(x => c[x[0]] = mCur(x[0]));
         MM = MR.map((r, i) => {
-            const m = { i, id: mGv(r, c.id), ten: mGv(r, c.ten), dt: mGv(r, c.dt), em: mGv(r, c.em), dc: mGv(r, c.dc), tt: mGv(r, c.tt), tx: mGv(r, c.tx), tay: mGv(r, c.ty), ns: (mGv(r, c.ns).match(/(19|20)\d{2}/) || [''])[0] }, b = mParseBM(mGv(r, c.bm)); m.ns = b.ns || m.ns; m.cao = b.cao; m.nang = b.nang;
+            const m = { i, id: mGv(r, c.id), ten: mGv(r, c.ten), dt: mGv(r, c.dt), em: mGv(r, c.em), dc: mGv(r, c.dc) || mGv(r, 'shipping_address') || mGv(r, 'billing_address'), tt: mGv(r, c.tt), tx: mGv(r, c.tx), tay: mGv(r, c.ty), ns: (mGv(r, c.ns).match(/(19|20)\d{2}/) || [''])[0] }, b = mParseBM(mGv(r, c.bm)); m.ns = b.ns || m.ns; m.cao = b.cao; m.nang = b.nang;
             m.q = mNb([m.ten, m.id, m.dt.replace(/[^\d]/g, ''), m.dt, m.em, mGv(r, 'id'), mGv(r, 'account_id'), mGv(r, 'account_number')].join(' '));
             return m
         })
