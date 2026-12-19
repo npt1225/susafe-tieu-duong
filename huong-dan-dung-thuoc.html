@@ -749,6 +749,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         ['ns', 'Năm sinh / ngày sinh', ['birthday', 'birth_date', 'date_of_birth', 'dob']],
         ['tt', 'Tình trạng', ['description', 'note', 'notes']],
         ['bm', 'Năm sinh, chiều cao, cân nặng (VD: 1986, 148cm, 57kg)', ['custom_field13']],
+        ['ty', 'Thuốc tây đang dùng (nạp vào ô “Thuốc tây đang dùng theo toa”)', ['custom_field15']],
         ['tx', 'Thông tin bệnh bổ sung (ghép thêm vào Tình trạng)', []]
     ];
     const MCOLS = [['stt', 'STT', 0], ['id', 'Mã KH', 1], ['ten', 'Họ tên', 1], ['dt', 'Điện thoại', 1], ['em', 'Email', 1], ['dc', 'Địa chỉ', 1], ['tt', 'Tình trạng', 0], ['act', 'Chi tiết', 0]];
@@ -784,7 +785,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     function mRebuild() {
         const c = {}; MF.forEach(x => c[x[0]] = mCur(x[0]));
         MM = MR.map((r, i) => {
-            const m = { i, id: mGv(r, c.id), ten: mGv(r, c.ten), dt: mGv(r, c.dt), em: mGv(r, c.em), dc: mGv(r, c.dc), tt: mGv(r, c.tt), tx: mGv(r, c.tx), ns: (mGv(r, c.ns).match(/(19|20)\d{2}/) || [''])[0] }, b = mParseBM(mGv(r, c.bm)); m.ns = b.ns || m.ns; m.cao = b.cao; m.nang = b.nang;
+            const m = { i, id: mGv(r, c.id), ten: mGv(r, c.ten), dt: mGv(r, c.dt), em: mGv(r, c.em), dc: mGv(r, c.dc), tt: mGv(r, c.tt), tx: mGv(r, c.tx), tay: mGv(r, c.ty), ns: (mGv(r, c.ns).match(/(19|20)\d{2}/) || [''])[0] }, b = mParseBM(mGv(r, c.bm)); m.ns = b.ns || m.ns; m.cao = b.cao; m.nang = b.nang;
             m.q = mNb([m.ten, m.id, m.dt.replace(/[^\d]/g, ''), m.dt, m.em, mGv(r, 'id'), mGv(r, 'account_id'), mGv(r, 'account_number')].join(' '));
             return m
         })
@@ -814,7 +815,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     function mChon(i) {
         const m = MM[i]; if (!m || !keep()) return;
         mpSel = i; $('kh').value = '';
-        load({ ten: m.ten, ns: m.ns, dt: m.dt.replace(/[^\d+]/g, ''), dc: m.dc, tt: [m.tt, m.tx].filter(Boolean).join('\n'), cao: m.cao, nang: m.nang, tay: '' });
+        load({ ten: m.ten, ns: m.ns, dt: m.dt.replace(/[^\d+]/g, ''), dc: m.dc, tt: [m.tt, m.tx].filter(Boolean).join('\n'), cao: m.cao, nang: m.nang, tay: m.tay });
         mApply(); mToast('Đã nạp vào form: ' + (m.ten || m.id));
         document.querySelector('main').scrollIntoView({ behavior: 'smooth', block: 'start' })
     }
