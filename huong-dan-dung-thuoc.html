@@ -422,6 +422,13 @@
         <div class="cols"><div><label>Chọn từ danh sách khách hàng<select id="kh">
                 <option value="">Bệnh nhân mới</option>
             </select></label>
+        <div class="row" style="align-items:center;gap:8px">
+            <button id="misa" type="button" class="p" style="margin-top:6px">Tải khách hàng từ MISA</button>
+            <span id="misaSt" style="font-size:13px;margin-top:6px"></span>
+        </div>
+        <input id="loc" placeholder="Gõ tên hoặc số điện thoại để lọc danh sách" style="margin-top:6px" hidden>
+        <details id="misaRaw" hidden style="margin-top:6px"><summary style="cursor:pointer;font-size:13px">Xem dữ liệu gốc MISA trả về</summary>
+            <pre id="misaJson" style="max-height:220px;overflow:auto;font-size:11px;background:#f4f7f6;padding:6px;white-space:pre-wrap"></pre></details>
         <label>Họ tên<input id="ten"></label>
         <div class="row"><label>Năm sinh<input id="ns"></label><label>Cao (cm)<input id="cao"></label><label>Nặng
                 (kg)<input id="nang"></label></div>
@@ -511,7 +518,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     }
     const DA = { "0913566984": [0], "0373022482": [0], "0936132627": [0], "0969522298": [0], "0357343243": [0], "0336676795": [0], "0986462757": [0], "0982361667": [0], "0966302783": [0], "0336599064": [0, 2], "0976121059": [0, 2], "0832762288": [4] };
     const VD = ["00000", "11000", "10000", "10110", "00000", "10000", "10110", "10100", "00001", "10000", "10000", "10000", "10000", "00100", "10110", "00000", "10000", "11000", "10000", "10000", "11000", "11110", "10000", "11100","11110"];
-    function auto() { const i = $('kh').value, k = i === '' ? null : KH[i]; if (k && $('tt').value === (k.tt || '').replace(/\r/g, '')) { [...VD[i]].forEach((v, j) => $('b' + j).checked = v === '1'); suggest(); return } const old = DA[$('dt').value.trim()] || []; detect($('tt').value + '\n' + $('tay').value).forEach((v, i) => $('b' + i).checked = v || old.includes(i)); suggest() }
+    function auto() { const i = $('kh').value, k = i === '' ? null : KH[i]; if (k && VD[i] && $('tt').value === (k.tt || '').replace(/\r/g, '')) { [...VD[i]].forEach((v, j) => $('b' + j).checked = v === '1'); suggest(); return } const old = DA[$('dt').value.trim()] || []; detect($('tt').value + '\n' + $('tay').value).forEach((v, i) => $('b' + i).checked = v || old.includes(i)); suggest() }
     function add(h, b, rows) {
         const d = document.createElement('section'); d.className = 'sec' + (h.startsWith('Khi nào') ? ' alert' : ''); d.innerHTML = '<span class="tool"><button title="Đưa lên">↑</button><button title="Xóa mục">✕</button></span><h3 contenteditable></h3><div contenteditable></div>';
         d.querySelector('h3').textContent = h; const c = d.querySelector('div'); c.textContent = b;
@@ -589,6 +596,47 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             .replace(/[\\/:*?"<>|.]/g, ' ').replace(/\s+/g, ' ').trim();
     }
     $('pdf').onclick = () => { const cu = document.title; document.title = tenFile(); print(); document.title = cu };
+    /* ===== MISA: tải danh sách khách hàng qua /api/misa-customers ===== */
+    const pick = (o, ...ks) => { for (const k of ks) { const v = o[k]; if (v != null && String(v).trim() !== '') return String(v).trim() } return '' };
+    function dsMang(r, d = 0) { if (Array.isArray(r)) return r; if (!r || typeof r !== 'object' || d > 3) return null; for (const v of Object.values(r)) { const a = dsMang(v, d + 1); if (a && a.length) return a } return null }
+    function misaMap(c) {
+        const nam = (pick(c, 'birthday', 'birth_date', 'date_of_birth').match(/(19|20)\d{2}/) || [''])[0];
+        return {
+            ten: pick(c, 'account_name', 'customer_name', 'full_name', 'name', 'contact_name'),
+            dt: pick(c, 'office_tel', 'tel', 'mobile', 'phone', 'contact_mobile').replace(/[^\d+]/g, ''),
+            ns: nam, cao: '', nang: '',
+            dc: pick(c, 'billing_address', 'shipping_address', 'address'),
+            tt: pick(c, 'description', 'note', 'notes'), tay: '', misa: 1
+        }
+    }
+    const nhan = k => k.ten + (k.dt ? ' - ' + k.dt : '');
+    $('misa').onclick = async () => {
+        const st = $('misaSt'), nut = $('misa'), moi = []; let mk = ''; try { mk = sessionStorage.getItem('mk') || '' } catch (e) { } if (!mk) { mk = prompt('Nhập mật khẩu (APP_PASSWORD đã đặt trên Vercel):') || ''; if (!mk) return } nut.disabled = true; let tong = 0;
+        try {
+            for (let p = 1; p <= 50; p++) {
+                st.textContent = 'Đang tải trang ' + p + '...';
+                const r = await fetch('/api/misa-customers?page=' + p + '&pageSize=100', { headers: { 'x-pass': mk } }), j = await r.json().catch(() => ({}));
+                if (r.status === 401) { try { sessionStorage.removeItem('mk') } catch (e) { } } if (!r.ok) throw new Error(j.error || 'Lỗi ' + r.status); if (p === 1) { try { sessionStorage.setItem('mk', mk) } catch (e) { } }
+                if (p === 1) { $('misaJson').textContent = JSON.stringify(j, null, 2).slice(0, 8000); $('misaRaw').hidden = false }
+                const ds = dsMang(j) || []; tong += ds.length; moi.push(...ds); if (ds.length < 100) break
+            }
+            let them = 0;
+            for (const c of moi) {
+                const k = misaMap(c); if (!k.ten) continue;
+                const cu = k.dt && KH.find(x => x.dt === k.dt);
+                if (cu) { cu.dc = cu.dc || k.dc; cu.ns = cu.ns || k.ns; continue }
+                KH.push(k); $('kh').add(new Option(nhan(k), KH.length - 1)); them++
+            }
+            $('loc').hidden = false;
+            st.textContent = `Đã nhận ${tong} khách từ MISA, thêm mới ${them}.`
+        } catch (e) { st.textContent = 'Lỗi: ' + e.message }
+        nut.disabled = false
+    };
+    $('loc').oninput = () => {
+        const q = $('loc').value.trim().toLowerCase();
+        [...$('kh').options].forEach((o, i) => { o.hidden = !!q && i > 0 && !o.text.toLowerCase().includes(q) })
+    };
+
     render();
     const esc = s => s.replace(/[\x00-\x08\x0b-\x1f]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
     const R = (t, o) => `<w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/>${o.b ? '<w:b/><w:bCs/>' : ''}${o.color ? `<w:color w:val="${o.color}"/>` : ''}<w:sz w:val="${o.sz || 26}"/><w:szCs w:val="${o.sz || 26}"/><w:lang w:val="vi-VN"/></w:rPr><w:t xml:space="preserve">${esc(t)}</w:t></w:r>`;

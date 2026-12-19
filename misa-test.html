@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thử lấy khách hàng MISA</title>
+<style>
+  body{font-family:system-ui,sans-serif;max-width:900px;margin:24px auto;padding:0 12px;color:#222}
+  label{display:block;margin:10px 0 4px;font-size:14px}
+  input{width:100%;padding:8px;box-sizing:border-box;border:1px solid #bbb;border-radius:6px}
+  button{margin-top:14px;padding:10px 16px;border:0;border-radius:6px;background:#1a7f5a;color:#fff;cursor:pointer}
+  button:disabled{opacity:.6}
+  #st{margin:12px 0;font-size:14px}
+  table{border-collapse:collapse;width:100%;font-size:13px}
+  th,td{border:1px solid #ddd;padding:6px;text-align:left}
+  th{background:#f2f2f2}
+  pre{background:#f6f6f6;padding:8px;max-height:260px;overflow:auto;font-size:12px;white-space:pre-wrap}
+  .note{background:#fff8e1;border:1px solid #f0d78c;padding:8px;border-radius:6px;font-size:13px}
+</style>
+</head>
+<body>
+<h2>Thử lấy danh sách khách hàng MISA</h2>
+<p class="note">Chỉ dùng trên máy của bạn. Các mã nhập bên dưới không được lưu và không nằm trong code. Đừng đăng trang này lên mạng kèm mã thật.</p>
+
+<label>api-key (do MISA cấp)</label>
+<input id="key" type="password" autocomplete="off">
+<label>AppID (client_id)</label>
+<input id="app" value="HUONGDANDUNGTHUOC">
+<label>Mã bảo mật (client_secret), dùng mã mới</label>
+<input id="sec" type="password" autocomplete="off">
+<label>Số khách mỗi trang (tối đa 100)</label>
+<input id="size" type="number" value="20" min="1" max="100">
+
+<button id="go">Lấy token và danh sách khách hàng</button>
+<div id="st"></div>
+<div id="out"></div>
+<details><summary>Dữ liệu gốc MISA trả về</summary><pre id="raw"></pre></details>
+
+<script>
+const BASE = 'https://developer.misa.vn/apis/amiscrm/v1';
+const $ = id => document.getElementById(id);
+
+function dsMang(r, d = 0) {
+  if (Array.isArray(r)) return r;
+  if (!r || typeof r !== 'object' || d > 3) return null;
+  for (const v of Object.values(r)) { const a = dsMang(v, d + 1); if (a && a.length) return a }
+  return null;
+}
+
+$('go').onclick = async () => {
+  const key = $('key').value.trim(), app = $('app').value.trim(), sec = $('sec').value.trim();
+  const size = Math.min(100, Math.max(1, parseInt($('size').value, 10) || 20));
+  if (!key || !app || !sec) { $('st').textContent = 'Nhập đủ api-key, AppID và Mã bảo mật.'; return }
+  $('go').disabled = true; $('out').innerHTML = ''; $('raw').textContent = '';
+  try {
+    $('st').textContent = 'Đang lấy token...';
+    const tr = await fetch(BASE + '/Account', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'api-key': key },
+      body: JSON.stringify({ client_id: app, client_secret: sec })
+    });
+    const tj = await tr.json().catch(() => ({}));
+    const token = tj.access_token || tj.token || (tj.data && (tj.data.access_token || tj.data.token));
+    if (!tr.ok || !token) throw new Error('Lấy token thất bại (' + tr.status + '): ' + JSON.stringify(tj).slice(0, 300));
+
+    $('st').textContent = 'Có token, đang lấy danh sách khách...';
+    const r = await fetch(BASE + '/Customers?page=1&pageSize=' + size + '&orderBy=modified_date&isDescending=true', {
+      headers: { Authorization: 'Bearer ' + token, 'api-key': key }
+    });
+    const j = await r.json().catch(() => ({}));
+    $('raw').textContent = JSON.stringify(j, null, 2).slice(0, 10000);
+    if (!r.ok) throw new Error('Lấy danh sách thất bại (' + r.status + '): ' + JSON.stringify(j).slice(0, 300));
+
+    const ds = dsMang(j) || [];
+    $('st').textContent = 'Nhận được ' + ds.length + ' khách (trang 1).';
+    if (!ds.length) return;
+    const cols = [...new Set(ds.flatMap(o => Object.keys(o)))].slice(0, 8);
+    const esc = s => String(s ?? '').replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+    $('out').innerHTML = '<table><tr>' + cols.map(c => '<th>' + esc(c) + '</th>').join('') + '</tr>' +
+      ds.map(o => '<tr>' + cols.map(c => '<td>' + esc(typeof o[c] === 'object' ? JSON.stringify(o[c]) : o[c]) + '</td>').join('') + '</tr>').join('') + '</table>';
+  } catch (e) {
+    $('st').textContent = (e instanceof TypeError)
+      ? 'Trình duyệt không gọi được MISA (có thể bị chặn CORS hoặc mất mạng). Chi tiết: ' + e.message
+      : 'Lỗi: ' + e.message;
+  }
+  $('go').disabled = false;
+};
+</script>
+</body>
+</html>
