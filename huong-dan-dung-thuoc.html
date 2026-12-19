@@ -416,19 +416,112 @@
         tr.chon td { background: none }
     }
 </style>
+<style>
+    #mp { max-width: 1600px; margin: 0 auto; padding: 20px 20px 0 }
+    #mp .card { background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 2px rgba(23,89,74,.08), 0 8px 24px rgba(23,89,74,.10) }
+    #mp .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px 18px; background: linear-gradient(135deg, #17594a, #1f7a64); color: #fff }
+    #mp .head b { font-size: 17px }
+    #mp .badge { margin-left: 10px; padding: 2px 10px; border-radius: 999px; background: rgba(255,255,255,.2); font-size: 12.5px; font-weight: 600 }
+    #mp .acts { display: flex; gap: 8px }
+    #mp button { margin: 0; font-weight: 600 }
+    #mp .btn { padding: 8px 16px; border-radius: 8px; border: 1px solid #fff; background: #fff; color: var(--g) }
+    #mp .btn.ghost { background: transparent; color: #fff; border-color: rgba(255,255,255,.55) }
+    #mp .btn:disabled { opacity: .65; cursor: wait }
+    #mp .tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 14px 18px; border-bottom: 1px solid #e3ece8; background: #f7fbf9 }
+    #mp .search { position: relative; flex: 1 1 340px; max-width: 580px }
+    #mp .search input { padding: 10px 36px 10px 38px; border-radius: 8px; border: 1px solid #9bb3aa; font-size: 14.5px }
+    #mp .search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 17px; height: 17px; color: #6b8a7f; pointer-events: none }
+    #mp .search .x { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: 0; background: none; font-size: 20px; line-height: 1; color: #6b8a7f; padding: 4px 8px }
+    #mp .size { width: auto; padding: 9px 8px; border-radius: 8px }
+    #mp .st { font-size: 13px; color: #4b625b }
+    #mp .wrap { overflow: auto; max-height: 430px }
+    #mp table { width: 100%; min-width: 980px; table-layout: fixed; border-collapse: separate; border-spacing: 0; text-align: left; margin: 0; white-space: normal; font-size: 14px }
+    #mp th { position: sticky; top: 0; z-index: 1; background: #e5f1ec; color: #17594a; border: 0; border-bottom: 2px solid #b9d6cb; padding: 10px 12px; height: auto; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; text-align: left; white-space: nowrap; user-select: none }
+    #mp th[data-k] { cursor: pointer }
+    #mp th[data-k]:hover { background: #d6eae2 }
+    #mp td { border: 0; border-bottom: 1px solid #edf2f0; padding: 10px 12px; height: auto; vertical-align: top; text-align: left; overflow: hidden }
+    #mp td.c { text-align: center; color: #7a8f88 }
+    #mp tbody tr { cursor: pointer; transition: background .12s }
+    #mp tbody tr:nth-child(even) { background: #fafcfb }
+    #mp tbody tr:hover { background: #e5f1ec }
+    #mp tbody tr.on { background: #fff1d6; box-shadow: inset 4px 0 0 #e0a100 }
+    #mp tbody tr:focus-visible { outline-offset: -2px }
+    #mp tr.empty { cursor: default; background: #fff !important }
+    #mp tr.empty td { text-align: center; padding: 38px 12px; color: #6b8a7f }
+    #mp .nm { font-weight: 600 }
+    #mp .code { font: 12.5px ui-monospace, Consolas, monospace; background: #eef4f1; padding: 2px 7px; border-radius: 5px; word-break: break-all }
+    #mp .mu { color: #9aaba5 }
+    #mp .clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word }
+    #mp .foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 12px 18px; border-top: 1px solid #e3ece8; font-size: 13px; color: #4b625b }
+    #mp .pg { display: flex; align-items: center; gap: 10px }
+    #mp .pg button { padding: 6px 12px; border-radius: 7px }
+    #mp .pg button:disabled { opacity: .45; cursor: default }
+    #mp details { border-top: 1px solid #e3ece8; padding: 0 18px }
+    #mp details summary { cursor: pointer; padding: 11px 0; font-size: 13.5px; font-weight: 600; color: var(--g) }
+    #mp details[open] { padding-bottom: 14px }
+    #mp .map { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 4px 14px }
+    #mp .map label { margin: 6px 0 0; font-size: 12.5px; color: #36524a }
+    #mp .map select { margin-top: 3px; padding: 6px; font-size: 13px }
+    #mp .hint { margin: 10px 0 0; font-size: 12.5px; color: #6b8a7f }
+    #mp .reset { margin-top: 8px; padding: 5px 12px; font-size: 12.5px; border-radius: 7px }
+    #mp dl { display: grid; grid-template-columns: minmax(130px, 220px) 1fr; gap: 4px 14px; margin: 0; max-height: 280px; overflow: auto; font-size: 13px }
+    #mp dt { font: 12px ui-monospace, Consolas, monospace; color: #6b8a7f; word-break: break-all }
+    #mp dd { margin: 0; word-break: break-word }
+    #mp pre { max-height: 240px; overflow: auto; font-size: 11.5px; background: #f4f7f6; padding: 8px; white-space: pre-wrap; margin: 0 }
+    #mpToast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); background: #17594a; color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.25); opacity: 0; pointer-events: none; transition: .25s; z-index: 50 }
+    #mpToast.show { opacity: 1; transform: translate(-50%, 0) }
+    @media (max-width: 850px) { #mp { padding: 8px 8px 0 } }
+    @media print { #mp, #mpToast { display: none } }
+</style>
+<section id="mp" aria-label="Danh sách khách hàng MISA">
+    <div class="card">
+        <div class="head">
+            <div><b>Khách hàng MISA</b><span id="mpCount" class="badge">Chưa tải</span></div>
+            <div class="acts">
+                <button id="misa" type="button" class="btn">Tải từ MISA</button>
+                <button id="mpToggle" type="button" class="btn ghost" aria-expanded="true">Thu gọn</button>
+            </div>
+        </div>
+        <div id="mpBody">
+            <div class="tools">
+                <div class="search">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+                    <input id="loc" type="search" placeholder="Tìm theo tên, mã khách hàng (ID), số điện thoại…" autocomplete="off" aria-label="Tìm khách hàng">
+                    <button id="mpClear" type="button" class="x" aria-label="Xóa tìm kiếm" hidden>×</button>
+                </div>
+                <select id="mpSize" class="size" aria-label="Số dòng mỗi trang">
+                    <option value="10">10 dòng</option><option value="20" selected>20 dòng</option><option value="50">50 dòng</option><option value="100">100 dòng</option>
+                </select>
+                <span id="misaSt" class="st" role="status"></span>
+            </div>
+            <div class="wrap">
+                <table>
+                    <colgroup><col style="width:56px"><col style="width:130px"><col style="width:210px"><col style="width:130px"><col style="width:200px"><col style="width:24%"><col></colgroup>
+                    <thead id="mpHead"></thead>
+                    <tbody id="mpRows"></tbody>
+                </table>
+            </div>
+            <div class="foot">
+                <span id="mpInfo"></span>
+                <div class="pg"><button id="mpPrev" type="button">‹ Trước</button><span id="mpPage"></span><button id="mpNext" type="button">Sau ›</button></div>
+            </div>
+            <details id="mpDet" hidden><summary id="mpDetS">Tất cả trường của khách đang chọn</summary><dl id="mpDl"></dl></details>
+            <details id="mpCfg"><summary>Cấu hình trường dữ liệu MISA</summary>
+                <div id="mpMap" class="map"></div>
+                <p class="hint">Nếu một cột hiện sai hoặc trống, chọn lại tên trường MISA tương ứng (kèm ví dụ giá trị). Lựa chọn được nhớ trên máy này. Ô “Tình trạng” sẽ được nạp vào form khi bấm vào khách.</p>
+                <button id="mpReset" type="button" class="reset">Đặt lại mặc định</button>
+            </details>
+            <details id="misaRaw" hidden><summary>Dữ liệu gốc MISA trả về (trang 1)</summary><pre id="misaJson"></pre></details>
+        </div>
+    </div>
+</section>
+<div id="mpToast"></div>
 <main>
     <aside>
         <h1>Thông tin bệnh nhân</h1><button id="test" class="p" style="margin:0">Điền ca mẫu để test</button>
         <div class="cols"><div><label>Chọn từ danh sách khách hàng<select id="kh">
                 <option value="">Bệnh nhân mới</option>
             </select></label>
-        <div class="row" style="align-items:center;gap:8px">
-            <button id="misa" type="button" class="p" style="margin-top:6px">Tải khách hàng từ MISA</button>
-            <span id="misaSt" style="font-size:13px;margin-top:6px"></span>
-        </div>
-        <input id="loc" placeholder="Gõ tên hoặc số điện thoại để lọc danh sách" style="margin-top:6px" hidden>
-        <details id="misaRaw" hidden style="margin-top:6px"><summary style="cursor:pointer;font-size:13px">Xem dữ liệu gốc MISA trả về</summary>
-            <pre id="misaJson" style="max-height:220px;overflow:auto;font-size:11px;background:#f4f7f6;padding:6px;white-space:pre-wrap"></pre></details>
         <label>Họ tên<input id="ten"></label>
         <div class="row"><label>Năm sinh<input id="ns"></label><label>Cao (cm)<input id="cao"></label><label>Nặng
                 (kg)<input id="nang"></label></div>
@@ -596,46 +689,100 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             .replace(/[\\/:*?"<>|.]/g, ' ').replace(/\s+/g, ' ').trim();
     }
     $('pdf').onclick = () => { const cu = document.title; document.title = tenFile(); print(); document.title = cu };
-    /* ===== MISA: tải danh sách khách hàng qua /api/misa-customers ===== */
-    const pick = (o, ...ks) => { for (const k of ks) { const v = o[k]; if (v != null && String(v).trim() !== '') return String(v).trim() } return '' };
+    /* ===== MISA: bảng khách hàng (tải qua /api/misa-customers) ===== */
+    const mHx = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const mNb = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'd').toLowerCase();
+    const mGv = (r, k) => { if (!k || !r) return ''; const v = r[k]; if (v == null) return ''; return (typeof v === 'object' ? JSON.stringify(v) : String(v)).trim() };
     function dsMang(r, d = 0) { if (Array.isArray(r)) return r; if (!r || typeof r !== 'object' || d > 3) return null; for (const v of Object.values(r)) { const a = dsMang(v, d + 1); if (a && a.length) return a } return null }
-    function misaMap(c) {
-        const nam = (pick(c, 'birthday', 'birth_date', 'date_of_birth').match(/(19|20)\d{2}/) || [''])[0];
-        return {
-            ten: pick(c, 'account_name', 'customer_name', 'full_name', 'name', 'contact_name'),
-            dt: pick(c, 'office_tel', 'tel', 'mobile', 'phone', 'contact_mobile').replace(/[^\d+]/g, ''),
-            ns: nam, cao: '', nang: '',
-            dc: pick(c, 'billing_address', 'shipping_address', 'address'),
-            tt: pick(c, 'description', 'note', 'notes'), tay: '', misa: 1
-        }
+    const MF = [
+        ['id', 'Mã khách hàng (ID)', ['account_number', 'customer_code', 'code', 'customer_id', 'account_id', 'id']],
+        ['ten', 'Họ tên', ['account_name', 'customer_name', 'full_name', 'name', 'contact_name']],
+        ['dt', 'Điện thoại', ['office_tel', 'tel', 'mobile', 'phone', 'contact_mobile', 'tel_1']],
+        ['em', 'Email', ['office_email', 'email', 'contact_email']],
+        ['dc', 'Địa chỉ', ['billing_address', 'shipping_address', 'address']],
+        ['ns', 'Năm sinh / ngày sinh', ['birthday', 'birth_date', 'date_of_birth', 'dob']],
+        ['tt', 'Tình trạng', ['description', 'note', 'notes']]
+    ];
+    const MCOLS = [['stt', 'STT', 0], ['id', 'Mã KH', 1], ['ten', 'Họ tên', 1], ['dt', 'Điện thoại', 1], ['em', 'Email', 1], ['dc', 'Địa chỉ', 1], ['tt', 'Tình trạng', 0]];
+    let MR = [], MM = [], MV = [], MC = {}, MX = {}, MK = [], mpPage = 1, mpSel = -1, mpSort = { k: '', d: 1 }, mpMap = {}, mpTimer = 0, mpToastT = 0;
+    try { mpMap = JSON.parse(localStorage.getItem('misaMap') || '{}') || {} } catch (e) { mpMap = {} }
+
+    const mStrip = r => { const o = {}; for (const k in r) { const v = r[k]; if (v == null || v === '' || (Array.isArray(v) && !v.length)) continue; o[k] = v } return o };
+    function mKeys() { MC = {}; MX = {}; for (const r of MR) for (const k in r) { MC[k] = (MC[k] || 0) + 1; if (!(k in MX)) MX[k] = mGv(r, k) } MK = Object.keys(MC).sort() }
+    const mGuess = f => MF.find(x => x[0] === f)[2].find(k => MC[k]) || '';
+    const mCur = f => (f in mpMap && (mpMap[f] === '' || MC[mpMap[f]])) ? mpMap[f] : mGuess(f);
+    function mRebuild() {
+        const c = {}; MF.forEach(x => c[x[0]] = mCur(x[0]));
+        MM = MR.map((r, i) => {
+            const m = { i, id: mGv(r, c.id), ten: mGv(r, c.ten), dt: mGv(r, c.dt), em: mGv(r, c.em), dc: mGv(r, c.dc), tt: mGv(r, c.tt), ns: (mGv(r, c.ns).match(/(19|20)\d{2}/) || [''])[0] };
+            m.q = mNb([m.ten, m.id, m.dt.replace(/[^\d]/g, ''), m.dt, m.em, mGv(r, 'id'), mGv(r, 'account_id'), mGv(r, 'account_number')].join(' '));
+            return m
+        })
     }
-    const nhan = k => k.ten + (k.dt ? ' - ' + k.dt : '');
+    function mBuildMap() {
+        $('mpMap').innerHTML = MF.map(([f, t]) => `<label>${t}<select data-f="${f}"><option value=""${mCur(f) === '' ? ' selected' : ''}>(không dùng)</option>${MK.map(k => `<option value="${mHx(k)}"${mCur(f) === k ? ' selected' : ''}>${mHx(k)}${MX[k] ? ' — ' + mHx(MX[k].slice(0, 28)) : ''}</option>`).join('')}</select></label>`).join('')
+    }
+    function mApply() {
+        const q = mNb($('loc').value.trim()).split(/\s+/).filter(Boolean);
+        MV = MM.filter(m => q.every(t => m.q.includes(t)));
+        if (mpSort.k) MV.sort((a, b) => mpSort.d * String(a[mpSort.k]).localeCompare(String(b[mpSort.k]), 'vi', { numeric: true }));
+        const per = +$('mpSize').value || 20, pages = Math.max(1, Math.ceil(MV.length / per));
+        mpPage = Math.min(Math.max(1, mpPage), pages);
+        $('mpHead').innerHTML = '<tr>' + MCOLS.map(([k, t, s]) => `<th${s ? ` data-k="${k}"` : ''}>${t}${mpSort.k === k ? (mpSort.d > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('') + '</tr>';
+        const a = (mpPage - 1) * per, pg = MV.slice(a, a + per), mu = '<span class="mu">—</span>';
+        const cell = v => v ? `<div class="clamp" title="${mHx(v)}">${mHx(v)}</div>` : mu;
+        $('mpRows').innerHTML = !MM.length
+            ? '<tr class="empty"><td colspan="7">Bấm “Tải từ MISA” để lấy danh sách khách hàng.</td></tr>'
+            : !pg.length ? '<tr class="empty"><td colspan="7">Không tìm thấy khách hàng phù hợp.</td></tr>'
+            : pg.map((m, j) => `<tr data-i="${m.i}" tabindex="0"${m.i === mpSel ? ' class="on"' : ''}><td class="c">${a + j + 1}</td><td>${m.id ? `<span class="code">${mHx(m.id)}</span>` : mu}</td><td class="nm">${m.ten ? `<div class="clamp" title="${mHx(m.ten)}">${mHx(m.ten)}</div>` : '<span class="mu">(chưa có tên)</span>'}</td><td>${mHx(m.dt) || mu}</td><td>${cell(m.em)}</td><td>${cell(m.dc)}</td><td>${cell(m.tt)}</td></tr>`).join('');
+        $('mpInfo').textContent = MM.length ? (MV.length ? `Hiển thị ${a + 1}–${a + pg.length} / ${MV.length} khách` : '0 khách') + (MV.length < MM.length ? ` (lọc từ ${MM.length})` : '') : '';
+        $('mpPage').textContent = MM.length ? `Trang ${mpPage}/${pages}` : '';
+        $('mpPrev').disabled = mpPage <= 1; $('mpNext').disabled = mpPage >= pages;
+        $('mpClear').hidden = !$('loc').value
+    }
+    function mToast(t) { const e = $('mpToast'); e.textContent = t; e.classList.add('show'); clearTimeout(mpToastT); mpToastT = setTimeout(() => e.classList.remove('show'), 2600) }
+    function mChon(i) {
+        const m = MM[i]; if (!m || !keep()) return;
+        mpSel = i; $('kh').value = '';
+        load({ ten: m.ten, ns: m.ns, dt: m.dt.replace(/[^\d+]/g, ''), dc: m.dc, tt: m.tt, cao: '', nang: '', tay: '' });
+        const e = Object.entries(MR[i]);
+        $('mpDl').innerHTML = e.map(([k, v]) => `<dt>${mHx(k)}</dt><dd>${mHx(typeof v === 'object' ? JSON.stringify(v) : v)}</dd>`).join('');
+        $('mpDetS').textContent = `Tất cả trường của khách đang chọn (${e.length})`; $('mpDet').hidden = false;
+        mApply(); mToast('Đã nạp vào form: ' + (m.ten || m.id));
+        document.querySelector('main').scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
     $('misa').onclick = async () => {
-        const st = $('misaSt'), nut = $('misa'), moi = []; let mk = ''; try { mk = sessionStorage.getItem('mk') || '' } catch (e) { } if (!mk) { mk = prompt('Nhập mật khẩu (APP_PASSWORD đã đặt trên Vercel):') || ''; if (!mk) return } nut.disabled = true; let tong = 0;
+        const st = $('misaSt'), nut = $('misa'); let mk = '';
+        try { mk = sessionStorage.getItem('mk') || '' } catch (e) { }
+        if (!mk) { mk = prompt('Nhập mật khẩu (APP_PASSWORD đã đặt trên Vercel):') || ''; if (!mk) return }
+        nut.disabled = true; const all = [];
         try {
-            for (let p = 1; p <= 50; p++) {
-                st.textContent = 'Đang tải trang ' + p + '...';
+            for (let p = 1; p <= 100; p++) {
+                st.textContent = `Đang tải trang ${p}… (${all.length} khách)`;
                 const r = await fetch('/api/misa-customers?page=' + p + '&pageSize=100', { headers: { 'x-pass': mk } }), j = await r.json().catch(() => ({}));
-                if (r.status === 401) { try { sessionStorage.removeItem('mk') } catch (e) { } } if (!r.ok) throw new Error(j.error || 'Lỗi ' + r.status); if (p === 1) { try { sessionStorage.setItem('mk', mk) } catch (e) { } }
-                if (p === 1) { $('misaJson').textContent = JSON.stringify(j, null, 2).slice(0, 8000); $('misaRaw').hidden = false }
-                const ds = dsMang(j) || []; tong += ds.length; moi.push(...ds); if (ds.length < 100) break
+                if (r.status === 401) { try { sessionStorage.removeItem('mk') } catch (e) { } }
+                if (!r.ok) throw new Error(j.error || 'Lỗi ' + r.status);
+                if (p === 1) { try { sessionStorage.setItem('mk', mk) } catch (e) { } $('misaJson').textContent = JSON.stringify(j, null, 2).slice(0, 6000); $('misaRaw').hidden = false }
+                const ds = dsMang(j) || []; all.push(...ds); if (ds.length < 100) break
             }
-            let them = 0;
-            for (const c of moi) {
-                const k = misaMap(c); if (!k.ten) continue;
-                const cu = k.dt && KH.find(x => x.dt === k.dt);
-                if (cu) { cu.dc = cu.dc || k.dc; cu.ns = cu.ns || k.ns; continue }
-                KH.push(k); $('kh').add(new Option(nhan(k), KH.length - 1)); them++
-            }
-            $('loc').hidden = false;
-            st.textContent = `Đã nhận ${tong} khách từ MISA, thêm mới ${them}.`
+            MR = all.map(mStrip); mpSel = -1; mpPage = 1; $('mpDet').hidden = true;
+            mKeys(); mRebuild(); mBuildMap(); mApply();
+            $('mpCount').textContent = MR.length + ' khách'; st.textContent = 'Đã tải xong.'
         } catch (e) { st.textContent = 'Lỗi: ' + e.message }
         nut.disabled = false
     };
-    $('loc').oninput = () => {
-        const q = $('loc').value.trim().toLowerCase();
-        [...$('kh').options].forEach((o, i) => { o.hidden = !!q && i > 0 && !o.text.toLowerCase().includes(q) })
-    };
+    $('loc').oninput = () => { clearTimeout(mpTimer); mpTimer = setTimeout(() => { mpPage = 1; mApply() }, 120) };
+    $('mpClear').onclick = () => { $('loc').value = ''; mpPage = 1; mApply(); $('loc').focus() };
+    $('mpSize').onchange = () => { mpPage = 1; mApply() };
+    $('mpPrev').onclick = () => { mpPage--; mApply() };
+    $('mpNext').onclick = () => { mpPage++; mApply() };
+    $('mpHead').onclick = e => { const th = e.target.closest('th[data-k]'); if (!th) return; const k = th.dataset.k; mpSort = mpSort.k === k ? { k, d: -mpSort.d } : { k, d: 1 }; mApply() };
+    $('mpRows').onclick = e => { const tr = e.target.closest('tr[data-i]'); if (tr) mChon(+tr.dataset.i) };
+    $('mpRows').onkeydown = e => { if (e.key !== 'Enter' && e.key !== ' ') return; const tr = e.target.closest('tr[data-i]'); if (tr) { e.preventDefault(); mChon(+tr.dataset.i) } };
+    $('mpMap').onchange = e => { const s = e.target.closest('select[data-f]'); if (!s) return; mpMap[s.dataset.f] = s.value; try { localStorage.setItem('misaMap', JSON.stringify(mpMap)) } catch (x) { } mRebuild(); mApply() };
+    $('mpReset').onclick = () => { mpMap = {}; try { localStorage.removeItem('misaMap') } catch (x) { } mRebuild(); mBuildMap(); mApply() };
+    $('mpToggle').onclick = () => { const b = $('mpBody'); b.hidden = !b.hidden; $('mpToggle').textContent = b.hidden ? 'Mở rộng' : 'Thu gọn'; $('mpToggle').setAttribute('aria-expanded', String(!b.hidden)) };
+    mApply();
 
     render();
     const esc = s => s.replace(/[\x00-\x08\x0b-\x1f]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
