@@ -701,20 +701,26 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         ['em', 'Email', ['office_email', 'email', 'contact_email']],
         ['dc', 'Địa chỉ', ['billing_address', 'shipping_address', 'address']],
         ['ns', 'Năm sinh / ngày sinh', ['birthday', 'birth_date', 'date_of_birth', 'dob']],
-        ['tt', 'Tình trạng', ['description', 'note', 'notes']]
+        ['tt', 'Tình trạng', ['description', 'note', 'notes']],
+        ['tx', 'Thông tin bệnh bổ sung (ghép thêm vào Tình trạng)', []]
     ];
     const MCOLS = [['stt', 'STT', 0], ['id', 'Mã KH', 1], ['ten', 'Họ tên', 1], ['dt', 'Điện thoại', 1], ['em', 'Email', 1], ['dc', 'Địa chỉ', 1], ['tt', 'Tình trạng', 0]];
-    let MR = [], MM = [], MV = [], MC = {}, MX = {}, MK = [], mpPage = 1, mpSel = -1, mpSort = { k: '', d: 1 }, mpMap = {}, mpTimer = 0, mpToastT = 0;
+    let MR = [], MM = [], MV = [], MC = {}, MX = {}, ML = {}, MK = [], mpPage = 1, mpSel = -1, mpSort = { k: '', d: 1 }, mpMap = {}, mpTimer = 0, mpToastT = 0;
     try { mpMap = JSON.parse(localStorage.getItem('misaMap') || '{}') || {} } catch (e) { mpMap = {} }
 
     const mStrip = r => { const o = {}; for (const k in r) { const v = r[k]; if (v == null || v === '' || (Array.isArray(v) && !v.length)) continue; o[k] = v } return o };
-    function mKeys() { MC = {}; MX = {}; for (const r of MR) for (const k in r) { MC[k] = (MC[k] || 0) + 1; if (!(k in MX)) MX[k] = mGv(r, k) } MK = Object.keys(MC).sort() }
-    const mGuess = f => MF.find(x => x[0] === f)[2].find(k => MC[k]) || '';
+    function mKeys() { MC = {}; MX = {}; ML = {}; for (const r of MR) for (const k in r) { const v = mGv(r, k); MC[k] = (MC[k] || 0) + 1; ML[k] = (ML[k] || 0) + v.length; if (!(k in MX)) MX[k] = v } MK = Object.keys(MC).sort() }
+    const mGuess = f => {
+        const c = MF.find(x => x[0] === f)[2].find(k => MC[k]) || ''; if (f !== 'tt') return c;
+        const ex = /address|name|mail|tel|mobile|phone|date|birth|owner|_by$|^id$|number|code|lat|lng|zip|gender|type/i; let best = '', bs = 0;
+        for (const k of MK) { if (ex.test(k)) continue; const cov = MC[k] / (MR.length || 1), avg = ML[k] / MC[k], sc = cov >= .05 && avg >= 15 ? cov * avg : 0; if (sc > bs) { bs = sc; best = k } }
+        return best || c
+    };
     const mCur = f => (f in mpMap && (mpMap[f] === '' || MC[mpMap[f]])) ? mpMap[f] : mGuess(f);
     function mRebuild() {
         const c = {}; MF.forEach(x => c[x[0]] = mCur(x[0]));
         MM = MR.map((r, i) => {
-            const m = { i, id: mGv(r, c.id), ten: mGv(r, c.ten), dt: mGv(r, c.dt), em: mGv(r, c.em), dc: mGv(r, c.dc), tt: mGv(r, c.tt), ns: (mGv(r, c.ns).match(/(19|20)\d{2}/) || [''])[0] };
+            const m = { i, id: mGv(r, c.id), ten: mGv(r, c.ten), dt: mGv(r, c.dt), em: mGv(r, c.em), dc: mGv(r, c.dc), tt: mGv(r, c.tt), tx: mGv(r, c.tx), ns: (mGv(r, c.ns).match(/(19|20)\d{2}/) || [''])[0] };
             m.q = mNb([m.ten, m.id, m.dt.replace(/[^\d]/g, ''), m.dt, m.em, mGv(r, 'id'), mGv(r, 'account_id'), mGv(r, 'account_number')].join(' '));
             return m
         })
@@ -744,30 +750,35 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     function mChon(i) {
         const m = MM[i]; if (!m || !keep()) return;
         mpSel = i; $('kh').value = '';
-        load({ ten: m.ten, ns: m.ns, dt: m.dt.replace(/[^\d+]/g, ''), dc: m.dc, tt: m.tt, cao: '', nang: '', tay: '' });
+        load({ ten: m.ten, ns: m.ns, dt: m.dt.replace(/[^\d+]/g, ''), dc: m.dc, tt: [m.tt, m.tx].filter(Boolean).join('\n'), cao: '', nang: '', tay: '' });
         const e = Object.entries(MR[i]);
         $('mpDl').innerHTML = e.map(([k, v]) => `<dt>${mHx(k)}</dt><dd>${mHx(typeof v === 'object' ? JSON.stringify(v) : v)}</dd>`).join('');
         $('mpDetS').textContent = `Tất cả trường của khách đang chọn (${e.length})`; $('mpDet').hidden = false;
         mApply(); mToast('Đã nạp vào form: ' + (m.ten || m.id));
         document.querySelector('main').scrollIntoView({ behavior: 'smooth', block: 'start' })
     }
+    function mTotal(j) { for (const o of [j, j && j.Data, j && j.data]) { if (!o || typeof o !== 'object') continue; for (const k of Object.keys(o)) { if (/^(total|totalcount|total_count|totalrecord|totalrecords|total_record|recordcount|count)$/i.test(k) && Number(o[k]) > 0) return Number(o[k]) } } return 0 }
     $('misa').onclick = async () => {
         const st = $('misaSt'), nut = $('misa'); let mk = '';
         try { mk = sessionStorage.getItem('mk') || '' } catch (e) { }
         if (!mk) { mk = prompt('Nhập mật khẩu (APP_PASSWORD đã đặt trên Vercel):') || ''; if (!mk) return }
-        nut.disabled = true; const all = [];
+        nut.disabled = true; let all = [], total = 0, prev = '';
         try {
-            for (let p = 1; p <= 100; p++) {
-                st.textContent = `Đang tải trang ${p}… (${all.length} khách)`;
+            for (let p = 1; p <= 200; p++) {
+                st.textContent = `Đang tải trang ${p}… (${all.length}${total ? ' / ' + total : ''} khách)`;
                 const r = await fetch('/api/misa-customers?page=' + p + '&pageSize=100', { headers: { 'x-pass': mk } }), j = await r.json().catch(() => ({}));
                 if (r.status === 401) { try { sessionStorage.removeItem('mk') } catch (e) { } }
                 if (!r.ok) throw new Error(j.error || 'Lỗi ' + r.status);
-                if (p === 1) { try { sessionStorage.setItem('mk', mk) } catch (e) { } $('misaJson').textContent = JSON.stringify(j, null, 2).slice(0, 6000); $('misaRaw').hidden = false }
-                const ds = dsMang(j) || []; all.push(...ds); if (ds.length < 100) break
+                if (p === 1) { try { sessionStorage.setItem('mk', mk) } catch (e) { } $('misaJson').textContent = JSON.stringify(j, null, 2).slice(0, 6000); $('misaRaw').hidden = false; total = mTotal(j) }
+                const ds = dsMang(j) || []; if (!ds.length) break;
+                const f = JSON.stringify(ds[0]); if (f === prev) break; prev = f;
+                all.push(...ds); if (total && all.length >= total) break
             }
+            const seen = new Set(); all = all.filter(r => { const k = r.id || r.account_id || r.account_number || JSON.stringify(r); if (seen.has(k)) return false; seen.add(k); return true });
             MR = all.map(mStrip); mpSel = -1; mpPage = 1; $('mpDet').hidden = true;
             mKeys(); mRebuild(); mBuildMap(); mApply();
-            $('mpCount').textContent = MR.length + ' khách'; st.textContent = 'Đã tải xong.'
+            $('mpCount').textContent = MR.length + ' khách';
+            st.textContent = total && total !== MR.length ? `Đã tải ${MR.length} khách, nhưng MISA báo tổng ${total}. Gửi lại mục “Dữ liệu gốc” để kiểm tra.` : 'Đã tải xong' + (total ? ` (${total} khách theo MISA).` : '.')
         } catch (e) { st.textContent = 'Lỗi: ' + e.message }
         nut.disabled = false
     };
