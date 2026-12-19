@@ -525,8 +525,6 @@
                 <select id="mpSize" class="size" aria-label="Số dòng mỗi trang">
                     <option value="10">10 dòng</option><option value="20" selected>20 dòng</option><option value="50">50 dòng</option><option value="100">100 dòng</option>
                 </select>
-                <button id="mpScan" type="button" class="sec" hidden>Quét bổ sung</button>
-                <button id="mpProbe" type="button" class="sec" hidden title="Dò các mã khách mới hơn hoặc còn trống mà danh sách MISA không liệt kê">Dò khách mới theo mã</button>
                 <span id="misaSt" class="st" role="status"></span>
             </div>
             <div class="wrap">
@@ -844,20 +842,9 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             const { all, total } = await mPull(mk, '1', st), seen = new Set();
             MR = all.filter(r => { const k = mKey(r); if (seen.has(k)) return false; seen.add(k); return true }).map(mStrip);
             mpSel = -1; mpPage = 1; mKeys(); mRebuild(); mBuildMap(); mApply();
-            $('mpCount').textContent = MR.length + ' khách'; $('mpScan').hidden = false; $('mpProbe').hidden = false;
+            $('mpCount').textContent = MR.length + ' khách';
             st.textContent = total && total !== MR.length ? `Đã tải ${MR.length} khách, nhưng MISA báo tổng ${total}.` : 'Đã tải xong' + (total ? ` (${total} khách theo MISA).` : '.');
-            await mProbe(mk, st, false)
-        } catch (e) { st.textContent = 'Lỗi: ' + e.message }
-        nut.disabled = false
-    };
-    $('mpScan').onclick = async () => {
-        const st = $('misaSt'), nut = $('mpScan'), mk = mPass(); if (!mk || !MR.length) return;
-        nut.disabled = true;
-        try {
-            const { all } = await mPull(mk, '0', st), have = new Set(MR.map(mKey)); let them = 0;
-            for (const r0 of all) { const r = mStrip(r0), k = mKey(r); if (!have.has(k)) { have.add(k); MR.push(r); them++ } }
-            if (them) { mKeys(); mRebuild(); mBuildMap(); mApply(); $('mpCount').textContent = MR.length + ' khách' }
-            st.textContent = them ? `Quét bổ sung: tìm thêm ${them} khách (tổng ${MR.length}).` : `Quét bổ sung: không có khách mới, MISA API chỉ trả ${MR.length} khách.`
+
         } catch (e) { st.textContent = 'Lỗi: ' + e.message }
         nut.disabled = false
     };
@@ -909,38 +896,6 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         } catch (e) { st.textContent = 'Lỗi: ' + e.message }
         nut.disabled = !$('loc').value.trim()
     }
-    /* dò khách mới hơn / còn trống theo mã: gọi /Customers/code cho từng mã kế tiếp */
-    let mpRun = false, mpStop = false;
-    function mCodeInfo() {
-        const g = {};
-        for (const m of MM) { const x = String(m.id).match(/^([A-Za-z]+)(\d+)$/); if (!x) continue; const k = x[1] + '|' + x[2].length; (g[k] = g[k] || []).push(+x[2]) }
-        let best = ''; for (const k in g) if (!best || g[k].length > g[best].length) best = k;
-        if (!best) return null; const [pre, len] = best.split('|'); return { pre, len: +len, nums: g[best] }
-    }
-    async function mProbe(mk, st, manual) {
-        const inf = mCodeInfo(); if (!inf) { if (manual) st.textContent = 'Không nhận ra quy luật mã khách hàng (ví dụ KH0001538) để dò.'; return }
-        mpRun = true; mpStop = false; $('mpProbe').textContent = 'Dừng dò';
-        const have = new Set(inf.nums), max = Math.max(...inf.nums), lo = Math.max(Math.min(...inf.nums), max - 300), queue = [];
-        for (let n = lo; n <= max; n++) if (!have.has(n)) queue.push(n);
-        if (queue.length > 150) queue.length = 0;
-        const code = n => inf.pre + String(n).padStart(inf.len, '0'), found = []; let miss = 0, next = max + 1, done = 0, errs = 0, lastErr = '';
-        while (!mpStop) {
-            const batch = [];
-            while (batch.length < 4) { if (queue.length) batch.push({ n: queue.shift(), gap: true }); else if (miss < 10 && next <= max + 600) batch.push({ n: next++, gap: false }); else break }
-            if (!batch.length) break;
-            const res = await Promise.all(batch.map(b => mGetCode(code(b.n), mk).then(x => ({ b, rec: x.rec }), e => ({ b, err: e }))));
-            for (const x of res) {
-                done++;
-                if (x.err) { if ([0, 401, 403, 429].includes(x.err.status)) { errs++; lastErr = x.err.message; if (errs >= 3) mpStop = true; continue } if (!x.b.gap) miss++; continue }
-                if (x.rec) { found.push(x.rec); if (!x.b.gap) miss = 0 } else if (!x.b.gap) miss++
-            }
-            st.textContent = `Dò khách mới theo mã… đã thử ${done} mã, tìm thấy ${found.length}`; await mSleep(120)
-        }
-        const fresh = mMerge(found), ids = fresh.map(r => mNum(mGv(r, mCur('id')))).filter(Boolean);
-        st.textContent = (errs >= 3 ? `Dò bị dừng vì lỗi (${lastErr}). ` : '') + (fresh.length ? `Dò theo mã: thêm ${fresh.length} khách (${code(Math.min(...ids))}–${code(Math.max(...ids))}).` : `Dò theo mã: không tìm thấy khách mới nào ngoài ${MR.length} khách đã tải.`);
-        mpRun = false; $('mpProbe').textContent = 'Dò khách mới theo mã'
-    }
-    $('mpProbe').onclick = async () => { if (mpRun) { mpStop = true; return } const mk = mPass(); if (mk && MR.length) await mProbe(mk, $('misaSt'), true) };
     $('mpLook').onclick = mLook;
     $('loc').onkeydown = e => { if (e.key === 'Enter' && $('loc').value.trim()) { clearTimeout(mpTimer); mpPage = 1; mApply(); if (!MV.length) mLook() } };
     /* --- cửa sổ chi tiết khách hàng --- */
