@@ -861,8 +861,14 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         } catch (e) { st.textContent = 'Lỗi: ' + e.message }
         nut.disabled = false
     };
-    const mIsRec = o => o && typeof o === 'object' && !Array.isArray(o) && ['account_number', 'account_name', 'customer_name', 'customer_code', 'code', 'id'].some(k => o[k] != null);
-    function mOne(j) { for (const o of [j, j && j.Data, j && j.data, j && j.Data && j.Data.Data, j && j.data && j.data.data]) { if (Array.isArray(o) && o.length && mIsRec(o[0])) return o[0]; if (mIsRec(o)) return o } return null }
+    const mIsRec = o => o && typeof o === 'object' && !Array.isArray(o) && !('success' in o) && !('sub_code' in o) && ['account_number', 'account_name', 'customer_name', 'customer_code', 'code', 'id'].some(k => o[k] != null);
+    const mJ = v => { if (typeof v !== 'string') return v; const t = v.trim(); if (t[0] !== '[' && t[0] !== '{') return v; try { return JSON.parse(t) } catch (e) { return v } };
+    function mOne(j) {
+        /* MISA trả {success, code, sub_code, data}; với /Customers/code thì data là CHUỖI JSON của một mảng -> phải parse, và không được coi cả phong bì là một khách */
+        const d0 = mJ(j && (j.data !== undefined ? j.data : j.Data)), cand = [d0, d0 && d0.data !== undefined ? mJ(d0.data) : null, d0 && d0.Data !== undefined ? mJ(d0.Data) : null];
+        for (const o of cand) { if (Array.isArray(o) && o.length && mIsRec(o[0])) return o[0]; if (mIsRec(o)) return o }
+        return null
+    }
     const mSleep = ms => new Promise(r => setTimeout(r, ms));
     async function mGetCode(code, mk) {
         let r, j;
