@@ -5,6 +5,10 @@
 //   MISA_SECRET    = Mã bảo mật (mã mới sau khi bấm "Tạo mã mới")
 //   MISA_API_KEY   = api-key do MISA cấp
 //   APP_PASSWORD   = mật khẩu bạn tự đặt, để chỉ người của bạn bấm được nút tải
+//
+// Cách gọi:
+//   /api/misa-customers?page=1&pageSize=100   -> danh sách khách hàng
+//   /api/misa-customers?code=KH0001634        -> một khách theo mã
 
 const BASE = 'https://developer.misa.vn/apis/amiscrm/v1';
 let cache = { token: '', exp: 0 };
@@ -39,7 +43,12 @@ module.exports = async (req, res) => {
     const pageSize = Math.min(100, Math.max(1, parseInt(req.query.pageSize, 10) || 100));
     const token = await layToken();
 
-    const r = await fetch(`${BASE}/Customers?page=${page}&pageSize=${pageSize}&orderBy=modified_date&isDescending=${req.query.desc === '0' ? 'false' : 'true'}`, {
+    const code = req.query.code ? String(req.query.code).trim() : '';
+    if (req.query.code !== undefined && !/^[\w.\-]{1,40}$/.test(code)) throw Object.assign(new Error('Mã khách hàng không hợp lệ.'), { code: 400 });
+    const url = code
+      ? `${BASE}/Customers/code?code=${encodeURIComponent(code)}`
+      : `${BASE}/Customers?page=${page}&pageSize=${pageSize}&orderBy=modified_date&isDescending=${req.query.desc === '0' ? 'false' : 'true'}`;
+    const r = await fetch(url, {
       headers: { Authorization: 'Bearer ' + token, 'api-key': process.env.MISA_API_KEY },
     });
     const text = await r.text();

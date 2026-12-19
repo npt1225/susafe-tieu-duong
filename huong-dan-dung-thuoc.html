@@ -521,10 +521,12 @@
                     <input id="loc" type="search" placeholder="Tìm theo tên, mã khách hàng (ID), số điện thoại…" autocomplete="off" aria-label="Tìm khách hàng">
                     <button id="mpClear" type="button" class="x" aria-label="Xóa tìm kiếm" hidden>×</button>
                 </div>
+                <button id="mpLook" type="button" class="sec" disabled title="Hỏi trực tiếp MISA theo mã khách hàng">Tra mã trên MISA</button>
                 <select id="mpSize" class="size" aria-label="Số dòng mỗi trang">
                     <option value="10">10 dòng</option><option value="20" selected>20 dòng</option><option value="50">50 dòng</option><option value="100">100 dòng</option>
                 </select>
                 <button id="mpScan" type="button" class="sec" hidden>Quét bổ sung</button>
+                <button id="mpProbe" type="button" class="sec" hidden title="Dò các mã khách mới hơn hoặc còn trống mà danh sách MISA không liệt kê">Dò khách mới theo mã</button>
                 <span id="misaSt" class="st" role="status"></span>
             </div>
             <div class="wrap">
@@ -748,6 +750,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         ['dc', 'Địa chỉ', ['billing_address', 'shipping_address', 'address']],
         ['ns', 'Năm sinh / ngày sinh', ['birthday', 'birth_date', 'date_of_birth', 'dob']],
         ['tt', 'Tình trạng', ['description', 'note', 'notes']],
+        ['bm', 'Năm sinh, chiều cao, cân nặng (VD: 1986, 148cm, 57kg)', ['custom_field13']],
         ['tx', 'Thông tin bệnh bổ sung (ghép thêm vào Tình trạng)', []]
     ];
     const MCOLS = [['stt', 'STT', 0], ['id', 'Mã KH', 1], ['ten', 'Họ tên', 1], ['dt', 'Điện thoại', 1], ['em', 'Email', 1], ['dc', 'Địa chỉ', 1], ['tt', 'Tình trạng', 0], ['act', 'Chi tiết', 0]];
@@ -757,19 +760,33 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     const mLab = k => mpLab[k] || k;
     const mFmt = v => { if (v === true) return 'Có'; if (v === false) return 'Không'; if (v && typeof v === 'object') return JSON.stringify(v); const s = String(v), d = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/); if (d && /^\d{4}-\d{2}-\d{2}([T ]|$)/.test(s)) return d[3] + '/' + d[2] + '/' + d[1] + (d[4] && (d[4] !== '00' || d[5] !== '00') ? ' ' + d[4] + ':' + d[5] : ''); return s };
 
+    function mParseBM(src) {
+        const o = { ns: '', cao: '', nang: '' }; if (!src) return o;
+        let t = String(src).replace(/(\d),(\d{1,2})(?=\s*(?:kg|m)\b)/gi, '$1.$2');
+        const num = x => { const n = Math.round(parseFloat(x) * 10) / 10; return String(n) };
+        let m = t.match(/(?<!\d)(\d{2,3}(?:\.\d+)?)\s*kg\b/i); if (m) { o.nang = num(m[1]); t = t.replace(m[0], ' ') }
+        m = t.match(/(?<!\d)(\d{2,3}(?:\.\d+)?)\s*cm\b/i);
+        if (m) { o.cao = num(m[1]); t = t.replace(m[0], ' ') }
+        else { m = t.match(/(?<![\d.])([12]\.\d{1,2})\s*m\b/i); if (m) { o.cao = num(parseFloat(m[1]) * 100); t = t.replace(m[0], ' ') } }
+        m = t.match(/(?<!\d)(19\d{2}|20\d{2})(?!\d)/); if (m) { o.ns = m[1]; t = t.replace(m[1], ' ') }
+        const rest = (t.match(/\d+(?:\.\d+)?/g) || []).map(parseFloat);
+        if (!o.cao) { const h = rest.find(n => n >= 100 && n <= 230); if (h) { o.cao = num(h); rest.splice(rest.indexOf(h), 1) } }
+        if (!o.nang) { const w = rest.find(n => n >= 25 && n <= 199); if (w) o.nang = num(w) }
+        return o
+    }
     const mStrip = r => { const o = {}; for (const k in r) { const v = r[k]; if (v == null || v === '' || (Array.isArray(v) && !v.length)) continue; o[k] = v } return o };
     function mKeys() { MC = {}; MX = {}; ML = {}; for (const r of MR) for (const k in r) { const v = mGv(r, k); MC[k] = (MC[k] || 0) + 1; ML[k] = (ML[k] || 0) + v.length; if (!(k in MX)) MX[k] = v } MK = Object.keys(MC).sort() }
     const mGuess = f => {
         const c = MF.find(x => x[0] === f)[2].find(k => MC[k]) || ''; if (f !== 'tt') return c;
         const ex = /address|name|mail|tel|mobile|phone|date|birth|owner|_by$|^id$|number|code|lat|lng|zip|gender|type/i; let best = '', bs = 0;
-        for (const k of MK) { if (ex.test(k)) continue; const cov = MC[k] / (MR.length || 1), avg = ML[k] / MC[k], sc = cov >= .05 && avg >= 15 ? cov * avg : 0; if (sc > bs) { bs = sc; best = k } }
+        const tk = new Set(MF.filter(x => x[0] !== 'tt').flatMap(x => x[2])); for (const k of MK) { if (ex.test(k) || tk.has(k)) continue; const cov = MC[k] / (MR.length || 1), avg = ML[k] / MC[k], sc = cov >= .05 && avg >= 15 ? cov * avg : 0; if (sc > bs) { bs = sc; best = k } }
         return best || c
     };
     const mCur = f => (f in mpMap && (mpMap[f] === '' || MC[mpMap[f]])) ? mpMap[f] : mGuess(f);
     function mRebuild() {
         const c = {}; MF.forEach(x => c[x[0]] = mCur(x[0]));
         MM = MR.map((r, i) => {
-            const m = { i, id: mGv(r, c.id), ten: mGv(r, c.ten), dt: mGv(r, c.dt), em: mGv(r, c.em), dc: mGv(r, c.dc), tt: mGv(r, c.tt), tx: mGv(r, c.tx), ns: (mGv(r, c.ns).match(/(19|20)\d{2}/) || [''])[0] };
+            const m = { i, id: mGv(r, c.id), ten: mGv(r, c.ten), dt: mGv(r, c.dt), em: mGv(r, c.em), dc: mGv(r, c.dc), tt: mGv(r, c.tt), tx: mGv(r, c.tx), ns: (mGv(r, c.ns).match(/(19|20)\d{2}/) || [''])[0] }, b = mParseBM(mGv(r, c.bm)); m.ns = b.ns || m.ns; m.cao = b.cao; m.nang = b.nang;
             m.q = mNb([m.ten, m.id, m.dt.replace(/[^\d]/g, ''), m.dt, m.em, mGv(r, 'id'), mGv(r, 'account_id'), mGv(r, 'account_number')].join(' '));
             return m
         })
@@ -787,19 +804,19 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         const a = (mpPage - 1) * per, pg = MV.slice(a, a + per), mu = '<span class="mu">—</span>';
         const cell = v => v ? `<div class="clamp" title="${mHx(v)}">${mHx(v)}</div>` : mu;
         $('mpRows').innerHTML = !MM.length
-            ? '<tr class="empty"><td colspan="8">Bấm “Tải từ MISA” để lấy danh sách khách hàng.</td></tr>'
-            : !pg.length ? '<tr class="empty"><td colspan="8">Không tìm thấy khách hàng phù hợp.</td></tr>'
+            ? '<tr class="empty"><td colspan="8">Bấm “Tải từ MISA” để lấy danh sách khách hàng, hoặc gõ mã khách hàng rồi bấm “Tra mã trên MISA”.</td></tr>'
+            : !pg.length ? `<tr class="empty"><td colspan="8">Không tìm thấy “${mHx($('loc').value.trim())}” trong danh sách đã tải.<br>Bấm “Tra mã trên MISA” (hoặc Enter) để hỏi trực tiếp MISA, kể cả khách chưa có trong bảng.</td></tr>`
             : pg.map((m, j) => `<tr data-i="${m.i}" tabindex="0"${m.i === mpSel ? ' class="on"' : ''}><td class="c">${a + j + 1}</td><td>${m.id ? `<span class="code">${mHx(m.id)}</span>` : mu}</td><td class="nm">${m.ten ? `<div class="clamp" title="${mHx(m.ten)}">${mHx(m.ten)}</div>` : '<span class="mu">(chưa có tên)</span>'}</td><td>${mHx(m.dt) || mu}</td><td>${cell(m.em)}</td><td>${cell(m.dc)}</td><td>${cell(m.tt)}</td><td><button type="button" class="view" data-v="${m.i}">Xem</button></td></tr>`).join('');
         $('mpInfo').textContent = MM.length ? (MV.length ? `Hiển thị ${a + 1}–${a + pg.length} / ${MV.length} khách` : '0 khách') + (MV.length < MM.length ? ` (lọc từ ${MM.length})` : '') : '';
         $('mpPage').textContent = MM.length ? `Trang ${mpPage}/${pages}` : '';
         $('mpPrev').disabled = mpPage <= 1; $('mpNext').disabled = mpPage >= pages;
-        $('mpClear').hidden = !$('loc').value
+        $('mpClear').hidden = !$('loc').value; $('mpLook').disabled = !$('loc').value.trim()
     }
     function mToast(t) { const e = $('mpToast'); e.textContent = t; e.classList.add('show'); clearTimeout(mpToastT); mpToastT = setTimeout(() => e.classList.remove('show'), 2600) }
     function mChon(i) {
         const m = MM[i]; if (!m || !keep()) return;
         mpSel = i; $('kh').value = '';
-        load({ ten: m.ten, ns: m.ns, dt: m.dt.replace(/[^\d+]/g, ''), dc: m.dc, tt: [m.tt, m.tx].filter(Boolean).join('\n'), cao: '', nang: '', tay: '' });
+        load({ ten: m.ten, ns: m.ns, dt: m.dt.replace(/[^\d+]/g, ''), dc: m.dc, tt: [m.tt, m.tx].filter(Boolean).join('\n'), cao: m.cao, nang: m.nang, tay: '' });
         mApply(); mToast('Đã nạp vào form: ' + (m.ten || m.id));
         document.querySelector('main').scrollIntoView({ behavior: 'smooth', block: 'start' })
     }
@@ -827,8 +844,9 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             const { all, total } = await mPull(mk, '1', st), seen = new Set();
             MR = all.filter(r => { const k = mKey(r); if (seen.has(k)) return false; seen.add(k); return true }).map(mStrip);
             mpSel = -1; mpPage = 1; mKeys(); mRebuild(); mBuildMap(); mApply();
-            $('mpCount').textContent = MR.length + ' khách'; $('mpScan').hidden = false;
-            st.textContent = total && total !== MR.length ? `Đã tải ${MR.length} khách, nhưng MISA báo tổng ${total}.` : 'Đã tải xong' + (total ? ` (${total} khách theo MISA).` : '.')
+            $('mpCount').textContent = MR.length + ' khách'; $('mpScan').hidden = false; $('mpProbe').hidden = false;
+            st.textContent = total && total !== MR.length ? `Đã tải ${MR.length} khách, nhưng MISA báo tổng ${total}.` : 'Đã tải xong' + (total ? ` (${total} khách theo MISA).` : '.');
+            await mProbe(mk, st, false)
         } catch (e) { st.textContent = 'Lỗi: ' + e.message }
         nut.disabled = false
     };
@@ -843,6 +861,82 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         } catch (e) { st.textContent = 'Lỗi: ' + e.message }
         nut.disabled = false
     };
+    const mIsRec = o => o && typeof o === 'object' && !Array.isArray(o) && ['account_number', 'account_name', 'customer_name', 'customer_code', 'code', 'id'].some(k => o[k] != null);
+    function mOne(j) { for (const o of [j, j && j.Data, j && j.data, j && j.Data && j.Data.Data, j && j.data && j.data.data]) { if (Array.isArray(o) && o.length && mIsRec(o[0])) return o[0]; if (mIsRec(o)) return o } return null }
+    const mSleep = ms => new Promise(r => setTimeout(r, ms));
+    async function mGetCode(code, mk) {
+        let r, j;
+        try { r = await fetch('/api/misa-customers?code=' + encodeURIComponent(code), { headers: { 'x-pass': mk } }); j = await r.json().catch(() => ({})) } catch (e) { throw Object.assign(new Error('Không kết nối được: ' + e.message), { status: 0 }) }
+        if (r.status === 401) { try { sessionStorage.removeItem('mk') } catch (e) { } }
+        if (!r.ok) throw Object.assign(new Error(j.error || 'Lỗi ' + r.status), { status: r.status });
+        try { sessionStorage.setItem('mk', mk) } catch (e) { }
+        return { j, rec: mOne(j) }
+    }
+    const mNum = id => { const x = String(id || '').match(/(\d+)\s*$/); return x ? +x[1] : 0 };
+    function mMerge(list) {
+        const have = new Set(MR.map(mKey)), fresh = [];
+        for (const r0 of list) { const r = mStrip(r0), k = mKey(r); if (!have.has(k)) { have.add(k); fresh.push(r) } }
+        if (fresh.length) {
+            const g = r => mNum(mGv(r, mCur('id')));
+            fresh.sort((a, b) => g(b) - g(a)); MR.unshift(...fresh); mpSel = -1;
+            mKeys(); mRebuild(); mBuildMap(); mApply(); $('mpCount').textContent = MR.length + ' khách'
+        }
+        return fresh
+    }
+    async function mLook() {
+        const code = $('loc').value.trim(), st = $('misaSt'), nut = $('mpLook');
+        if (!code) return;
+        if (!/^[\w.\-]{1,40}$/.test(code)) { st.textContent = 'Mã chỉ gồm chữ, số và các dấu - . _ (tối đa 40 ký tự), không có khoảng trắng.'; return }
+        const mk = mPass(); if (!mk) return;
+        nut.disabled = true; st.textContent = 'Đang tra mã ' + code + '…';
+        try {
+            const { j, rec: r0 } = await mGetCode(code, mk);
+            if (!r0) {
+                $('misaJson').textContent = JSON.stringify(j, null, 2).slice(0, 6000); $('misaRaw').hidden = false;
+                const msg = j.ErrorMessage || j.message || j.Message || ''; st.textContent = `MISA không trả khách nào có mã “${code}”.` + (msg ? ' MISA báo: ' + msg : '');
+            } else {
+                const rec = mStrip(r0), moi = mMerge([rec]).length > 0;
+                if (!moi) { const i = MR.findIndex(x => mKey(x) === mKey(rec)); MR[i] = rec; mRebuild(); mApply() }
+                st.textContent = moi ? `Đã tìm thấy khách ${code} trên MISA và thêm vào bảng.` : `Đã cập nhật khách ${code} từ MISA.`;
+                mView(MR.findIndex(x => mKey(x) === mKey(rec)))
+            }
+        } catch (e) { st.textContent = 'Lỗi: ' + e.message }
+        nut.disabled = !$('loc').value.trim()
+    }
+    /* dò khách mới hơn / còn trống theo mã: gọi /Customers/code cho từng mã kế tiếp */
+    let mpRun = false, mpStop = false;
+    function mCodeInfo() {
+        const g = {};
+        for (const m of MM) { const x = String(m.id).match(/^([A-Za-z]+)(\d+)$/); if (!x) continue; const k = x[1] + '|' + x[2].length; (g[k] = g[k] || []).push(+x[2]) }
+        let best = ''; for (const k in g) if (!best || g[k].length > g[best].length) best = k;
+        if (!best) return null; const [pre, len] = best.split('|'); return { pre, len: +len, nums: g[best] }
+    }
+    async function mProbe(mk, st, manual) {
+        const inf = mCodeInfo(); if (!inf) { if (manual) st.textContent = 'Không nhận ra quy luật mã khách hàng (ví dụ KH0001538) để dò.'; return }
+        mpRun = true; mpStop = false; $('mpProbe').textContent = 'Dừng dò';
+        const have = new Set(inf.nums), max = Math.max(...inf.nums), lo = Math.max(Math.min(...inf.nums), max - 300), queue = [];
+        for (let n = lo; n <= max; n++) if (!have.has(n)) queue.push(n);
+        if (queue.length > 150) queue.length = 0;
+        const code = n => inf.pre + String(n).padStart(inf.len, '0'), found = []; let miss = 0, next = max + 1, done = 0, errs = 0, lastErr = '';
+        while (!mpStop) {
+            const batch = [];
+            while (batch.length < 4) { if (queue.length) batch.push({ n: queue.shift(), gap: true }); else if (miss < 10 && next <= max + 600) batch.push({ n: next++, gap: false }); else break }
+            if (!batch.length) break;
+            const res = await Promise.all(batch.map(b => mGetCode(code(b.n), mk).then(x => ({ b, rec: x.rec }), e => ({ b, err: e }))));
+            for (const x of res) {
+                done++;
+                if (x.err) { if ([0, 401, 403, 429].includes(x.err.status)) { errs++; lastErr = x.err.message; if (errs >= 3) mpStop = true; continue } if (!x.b.gap) miss++; continue }
+                if (x.rec) { found.push(x.rec); if (!x.b.gap) miss = 0 } else if (!x.b.gap) miss++
+            }
+            st.textContent = `Dò khách mới theo mã… đã thử ${done} mã, tìm thấy ${found.length}`; await mSleep(120)
+        }
+        const fresh = mMerge(found), ids = fresh.map(r => mNum(mGv(r, mCur('id')))).filter(Boolean);
+        st.textContent = (errs >= 3 ? `Dò bị dừng vì lỗi (${lastErr}). ` : '') + (fresh.length ? `Dò theo mã: thêm ${fresh.length} khách (${code(Math.min(...ids))}–${code(Math.max(...ids))}).` : `Dò theo mã: không tìm thấy khách mới nào ngoài ${MR.length} khách đã tải.`);
+        mpRun = false; $('mpProbe').textContent = 'Dò khách mới theo mã'
+    }
+    $('mpProbe').onclick = async () => { if (mpRun) { mpStop = true; return } const mk = mPass(); if (mk && MR.length) await mProbe(mk, $('misaSt'), true) };
+    $('mpLook').onclick = mLook;
+    $('loc').onkeydown = e => { if (e.key === 'Enter' && $('loc').value.trim()) { clearTimeout(mpTimer); mpPage = 1; mApply(); if (!MV.length) mLook() } };
     /* --- cửa sổ chi tiết khách hàng --- */
     function mFields() {
         const q = mNb($('mmQ').value.trim()), e = Object.entries(MR[mmCur]).filter(([k, v]) => !q || mNb(k + ' ' + mLab(k) + ' ' + mFmt(v)).includes(q));
@@ -853,7 +947,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         const m = MM[i]; if (!m) return; mmCur = i; mmLast = document.activeElement;
         $('mmTitle').textContent = m.ten || '(chưa có tên)';
         $('mmSub').innerHTML = [m.id && `<span class="code">${mHx(m.id)}</span>`, m.dt && `<span>${mHx(m.dt)}</span>`, m.em && `<span>${mHx(m.em)}</span>`].filter(Boolean).join('');
-        $('mmMain').innerHTML = [['Mã khách hàng', m.id], ['Họ tên', m.ten], ['Điện thoại', m.dt], ['Email', m.em], ['Địa chỉ', m.dc], ['Năm sinh', m.ns]].map(([l, v]) => `<div><span>${l}</span><b>${v ? mHx(v) : '—'}</b></div>`).join('');
+        $('mmMain').innerHTML = [['Mã khách hàng', m.id], ['Họ tên', m.ten], ['Điện thoại', m.dt], ['Email', m.em], ['Địa chỉ', m.dc], ['Năm sinh', m.ns], ['Chiều cao', m.cao && m.cao + ' cm'], ['Cân nặng', m.nang && m.nang + ' kg']].map(([l, v]) => `<div><span>${l}</span><b>${v ? mHx(v) : '—'}</b></div>`).join('');
         const tt = [m.tt, m.tx].filter(Boolean);
         $('mmTT').innerHTML = tt.length ? tt.map(t => `<p>${mHx(t)}</p>`).join('') : '<span class="mu">Chưa có thông tin tình trạng. Mở “Cấu hình trường dữ liệu MISA” để chọn đúng trường.</span>';
         $('mmQ').value = ''; mFields(); $('mpModal').hidden = false; $('mmX').focus()
