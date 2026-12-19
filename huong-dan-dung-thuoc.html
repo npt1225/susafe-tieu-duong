@@ -470,8 +470,40 @@
     #mp pre { max-height: 240px; overflow: auto; font-size: 11.5px; background: #f4f7f6; padding: 8px; white-space: pre-wrap; margin: 0 }
     #mpToast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); background: #17594a; color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.25); opacity: 0; pointer-events: none; transition: .25s; z-index: 50 }
     #mpToast.show { opacity: 1; transform: translate(-50%, 0) }
+    #mp td .view { padding: 4px 12px; border-radius: 7px; font-size: 12.5px }
+    #mp .tools .sec { padding: 8px 12px; border-radius: 8px }
+    #mpModal { position: fixed; inset: 0; background: rgba(10,30,25,.55); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 60 }
+    #mpModal[hidden] { display: none }
+    #mpModal .box { width: min(940px, 100%); max-height: 92vh; display: flex; flex-direction: column; background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.35) }
+    #mpModal button { margin: 0; font-weight: 600 }
+    #mpModal .mh { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 16px 20px; background: linear-gradient(135deg, #17594a, #1f7a64); color: #fff }
+    #mpModal h2 { margin: 0 0 6px; font-size: 20px }
+    #mpModal .sub { font-size: 13.5px; opacity: .95; display: flex; gap: 8px; flex-wrap: wrap; align-items: center }
+    #mpModal .code { font: 12.5px ui-monospace, Consolas, monospace; background: rgba(255,255,255,.22); padding: 2px 8px; border-radius: 5px }
+    #mpModal .x { border: 0; background: rgba(255,255,255,.18); color: #fff; font-size: 22px; line-height: 1; width: 34px; height: 34px; border-radius: 50%; padding: 0 }
+    #mpModal .mb { padding: 8px 20px 16px; overflow: auto }
+    #mpModal h3 { margin: 18px 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--g) }
+    #mpModal .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px 20px }
+    #mpModal .grid div { display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; background: #f4f9f7; border-radius: 8px; border-left: 3px solid #b9d6cb }
+    #mpModal .grid span { font-size: 12px; color: #6b8a7f }
+    #mpModal .grid b { font-weight: 600; word-break: break-word }
+    #mpModal .tt { padding: 12px 14px; background: #fff8e6; border: 1px solid #f0dca0; border-radius: 8px; line-height: 1.6 }
+    #mpModal .tt p { margin: 0 0 8px; white-space: pre-wrap; word-break: break-word }
+    #mpModal .tt p:last-child { margin: 0 }
+    #mpModal input[type=search] { margin-bottom: 8px; padding: 8px 10px; border-radius: 8px }
+    #mpModal dl { display: grid; grid-template-columns: minmax(150px, 240px) 1fr; margin: 0; font-size: 13.5px; border: 1px solid #e3ece8; border-radius: 8px; overflow: hidden }
+    #mpModal dt, #mpModal dd { margin: 0; padding: 8px 12px; border-bottom: 1px solid #edf2f0; word-break: break-word }
+    #mpModal dt { background: #f4f9f7; color: #36524a; font-weight: 600; cursor: pointer }
+    #mpModal dt:hover { background: #e5f1ec }
+    #mpModal dt small { display: block; font: 11px ui-monospace, Consolas, monospace; color: #8aa399; font-weight: 400 }
+    #mpModal dd { white-space: pre-wrap }
+    #mpModal .hint { margin: 8px 0 0; font-size: 12.5px; color: #6b8a7f }
+    #mpModal .mf { display: flex; justify-content: flex-end; gap: 10px; padding: 12px 20px; border-top: 1px solid #e3ece8; background: #f7fbf9 }
+    #mpModal .mf button { padding: 9px 18px; border-radius: 8px; border: 1px solid var(--g); background: #fff; color: var(--g) }
+    #mpModal .mf .go { background: var(--g); color: #fff }
+    @media (max-width: 600px) { #mpModal dl { grid-template-columns: 1fr } #mpModal dt { border-bottom: 0 } }
     @media (max-width: 850px) { #mp { padding: 8px 8px 0 } }
-    @media print { #mp, #mpToast { display: none } }
+    @media print { #mp, #mpToast, #mpModal { display: none } }
 </style>
 <section id="mp" aria-label="Danh sách khách hàng MISA">
     <div class="card">
@@ -492,11 +524,12 @@
                 <select id="mpSize" class="size" aria-label="Số dòng mỗi trang">
                     <option value="10">10 dòng</option><option value="20" selected>20 dòng</option><option value="50">50 dòng</option><option value="100">100 dòng</option>
                 </select>
+                <button id="mpScan" type="button" class="sec" hidden>Quét bổ sung</button>
                 <span id="misaSt" class="st" role="status"></span>
             </div>
             <div class="wrap">
                 <table>
-                    <colgroup><col style="width:56px"><col style="width:130px"><col style="width:210px"><col style="width:130px"><col style="width:200px"><col style="width:24%"><col></colgroup>
+                    <colgroup><col style="width:56px"><col style="width:130px"><col style="width:210px"><col style="width:130px"><col style="width:200px"><col style="width:24%"><col><col style="width:96px"></colgroup>
                     <thead id="mpHead"></thead>
                     <tbody id="mpRows"></tbody>
                 </table>
@@ -505,7 +538,6 @@
                 <span id="mpInfo"></span>
                 <div class="pg"><button id="mpPrev" type="button">‹ Trước</button><span id="mpPage"></span><button id="mpNext" type="button">Sau ›</button></div>
             </div>
-            <details id="mpDet" hidden><summary id="mpDetS">Tất cả trường của khách đang chọn</summary><dl id="mpDl"></dl></details>
             <details id="mpCfg"><summary>Cấu hình trường dữ liệu MISA</summary>
                 <div id="mpMap" class="map"></div>
                 <p class="hint">Nếu một cột hiện sai hoặc trống, chọn lại tên trường MISA tương ứng (kèm ví dụ giá trị). Lựa chọn được nhớ trên máy này. Ô “Tình trạng” sẽ được nạp vào form khi bấm vào khách.</p>
@@ -516,6 +548,20 @@
     </div>
 </section>
 <div id="mpToast"></div>
+<div id="mpModal" hidden>
+    <div class="box" role="dialog" aria-modal="true" aria-labelledby="mmTitle">
+        <div class="mh"><div><h2 id="mmTitle"></h2><div id="mmSub" class="sub"></div></div><button id="mmX" type="button" class="x" aria-label="Đóng">×</button></div>
+        <div class="mb">
+            <h3>Thông tin chính</h3><div id="mmMain" class="grid"></div>
+            <h3>Tình trạng</h3><div id="mmTT" class="tt"></div>
+            <h3>Tất cả trường dữ liệu <span id="mmN"></span></h3>
+            <input id="mmQ" type="search" placeholder="Lọc trường theo tên hoặc giá trị…" autocomplete="off">
+            <dl id="mmDl"></dl>
+            <p class="hint">Bấm vào tên trường để đặt tên dễ đọc (ví dụ custom_field5 thành “Tình trạng bệnh hiện tại”). Tên được nhớ trên máy này. Ngày giờ hiển thị theo dữ liệu gốc, chưa đổi múi giờ.</p>
+        </div>
+        <div class="mf"><button id="mmFill" type="button" class="go">Nạp vào form</button><button id="mmClose" type="button">Đóng</button></div>
+    </div>
+</div>
 <main>
     <aside>
         <h1>Thông tin bệnh nhân</h1><button id="test" class="p" style="margin:0">Điền ca mẫu để test</button>
@@ -704,9 +750,12 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         ['tt', 'Tình trạng', ['description', 'note', 'notes']],
         ['tx', 'Thông tin bệnh bổ sung (ghép thêm vào Tình trạng)', []]
     ];
-    const MCOLS = [['stt', 'STT', 0], ['id', 'Mã KH', 1], ['ten', 'Họ tên', 1], ['dt', 'Điện thoại', 1], ['em', 'Email', 1], ['dc', 'Địa chỉ', 1], ['tt', 'Tình trạng', 0]];
-    let MR = [], MM = [], MV = [], MC = {}, MX = {}, ML = {}, MK = [], mpPage = 1, mpSel = -1, mpSort = { k: '', d: 1 }, mpMap = {}, mpTimer = 0, mpToastT = 0;
+    const MCOLS = [['stt', 'STT', 0], ['id', 'Mã KH', 1], ['ten', 'Họ tên', 1], ['dt', 'Điện thoại', 1], ['em', 'Email', 1], ['dc', 'Địa chỉ', 1], ['tt', 'Tình trạng', 0], ['act', 'Chi tiết', 0]];
+    let mpLab = {}, mmCur = -1, mmLast = null, MR = [], MM = [], MV = [], MC = {}, MX = {}, ML = {}, MK = [], mpPage = 1, mpSel = -1, mpSort = { k: '', d: 1 }, mpMap = {}, mpTimer = 0, mpToastT = 0;
     try { mpMap = JSON.parse(localStorage.getItem('misaMap') || '{}') || {} } catch (e) { mpMap = {} }
+    try { mpLab = JSON.parse(localStorage.getItem('misaLabels') || '{}') || {} } catch (e) { mpLab = {} }
+    const mLab = k => mpLab[k] || k;
+    const mFmt = v => { if (v === true) return 'Có'; if (v === false) return 'Không'; if (v && typeof v === 'object') return JSON.stringify(v); const s = String(v), d = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/); if (d && /^\d{4}-\d{2}-\d{2}([T ]|$)/.test(s)) return d[3] + '/' + d[2] + '/' + d[1] + (d[4] && (d[4] !== '00' || d[5] !== '00') ? ' ' + d[4] + ':' + d[5] : ''); return s };
 
     const mStrip = r => { const o = {}; for (const k in r) { const v = r[k]; if (v == null || v === '' || (Array.isArray(v) && !v.length)) continue; o[k] = v } return o };
     function mKeys() { MC = {}; MX = {}; ML = {}; for (const r of MR) for (const k in r) { const v = mGv(r, k); MC[k] = (MC[k] || 0) + 1; ML[k] = (ML[k] || 0) + v.length; if (!(k in MX)) MX[k] = v } MK = Object.keys(MC).sort() }
@@ -726,7 +775,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         })
     }
     function mBuildMap() {
-        $('mpMap').innerHTML = MF.map(([f, t]) => `<label>${t}<select data-f="${f}"><option value=""${mCur(f) === '' ? ' selected' : ''}>(không dùng)</option>${MK.map(k => `<option value="${mHx(k)}"${mCur(f) === k ? ' selected' : ''}>${mHx(k)}${MX[k] ? ' — ' + mHx(MX[k].slice(0, 28)) : ''}</option>`).join('')}</select></label>`).join('')
+        $('mpMap').innerHTML = MF.map(([f, t]) => `<label>${t}<select data-f="${f}"><option value=""${mCur(f) === '' ? ' selected' : ''}>(không dùng)</option>${MK.map(k => `<option value="${mHx(k)}"${mCur(f) === k ? ' selected' : ''}>${mHx(mLab(k))}${mpLab[k] ? ' (' + mHx(k) + ')' : ''}${MX[k] ? ' — ' + mHx(MX[k].slice(0, 28)) : ''}</option>`).join('')}</select></label>`).join('')
     }
     function mApply() {
         const q = mNb($('loc').value.trim()).split(/\s+/).filter(Boolean);
@@ -738,9 +787,9 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         const a = (mpPage - 1) * per, pg = MV.slice(a, a + per), mu = '<span class="mu">—</span>';
         const cell = v => v ? `<div class="clamp" title="${mHx(v)}">${mHx(v)}</div>` : mu;
         $('mpRows').innerHTML = !MM.length
-            ? '<tr class="empty"><td colspan="7">Bấm “Tải từ MISA” để lấy danh sách khách hàng.</td></tr>'
-            : !pg.length ? '<tr class="empty"><td colspan="7">Không tìm thấy khách hàng phù hợp.</td></tr>'
-            : pg.map((m, j) => `<tr data-i="${m.i}" tabindex="0"${m.i === mpSel ? ' class="on"' : ''}><td class="c">${a + j + 1}</td><td>${m.id ? `<span class="code">${mHx(m.id)}</span>` : mu}</td><td class="nm">${m.ten ? `<div class="clamp" title="${mHx(m.ten)}">${mHx(m.ten)}</div>` : '<span class="mu">(chưa có tên)</span>'}</td><td>${mHx(m.dt) || mu}</td><td>${cell(m.em)}</td><td>${cell(m.dc)}</td><td>${cell(m.tt)}</td></tr>`).join('');
+            ? '<tr class="empty"><td colspan="8">Bấm “Tải từ MISA” để lấy danh sách khách hàng.</td></tr>'
+            : !pg.length ? '<tr class="empty"><td colspan="8">Không tìm thấy khách hàng phù hợp.</td></tr>'
+            : pg.map((m, j) => `<tr data-i="${m.i}" tabindex="0"${m.i === mpSel ? ' class="on"' : ''}><td class="c">${a + j + 1}</td><td>${m.id ? `<span class="code">${mHx(m.id)}</span>` : mu}</td><td class="nm">${m.ten ? `<div class="clamp" title="${mHx(m.ten)}">${mHx(m.ten)}</div>` : '<span class="mu">(chưa có tên)</span>'}</td><td>${mHx(m.dt) || mu}</td><td>${cell(m.em)}</td><td>${cell(m.dc)}</td><td>${cell(m.tt)}</td><td><button type="button" class="view" data-v="${m.i}">Xem</button></td></tr>`).join('');
         $('mpInfo').textContent = MM.length ? (MV.length ? `Hiển thị ${a + 1}–${a + pg.length} / ${MV.length} khách` : '0 khách') + (MV.length < MM.length ? ` (lọc từ ${MM.length})` : '') : '';
         $('mpPage').textContent = MM.length ? `Trang ${mpPage}/${pages}` : '';
         $('mpPrev').disabled = mpPage <= 1; $('mpNext').disabled = mpPage >= pages;
@@ -751,36 +800,76 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         const m = MM[i]; if (!m || !keep()) return;
         mpSel = i; $('kh').value = '';
         load({ ten: m.ten, ns: m.ns, dt: m.dt.replace(/[^\d+]/g, ''), dc: m.dc, tt: [m.tt, m.tx].filter(Boolean).join('\n'), cao: '', nang: '', tay: '' });
-        const e = Object.entries(MR[i]);
-        $('mpDl').innerHTML = e.map(([k, v]) => `<dt>${mHx(k)}</dt><dd>${mHx(typeof v === 'object' ? JSON.stringify(v) : v)}</dd>`).join('');
-        $('mpDetS').textContent = `Tất cả trường của khách đang chọn (${e.length})`; $('mpDet').hidden = false;
         mApply(); mToast('Đã nạp vào form: ' + (m.ten || m.id));
         document.querySelector('main').scrollIntoView({ behavior: 'smooth', block: 'start' })
     }
     function mTotal(j) { for (const o of [j, j && j.Data, j && j.data]) { if (!o || typeof o !== 'object') continue; for (const k of Object.keys(o)) { if (/^(total|totalcount|total_count|totalrecord|totalrecords|total_record|recordcount|count)$/i.test(k) && Number(o[k]) > 0) return Number(o[k]) } } return 0 }
+    const mKey = r => r.id || r.account_id || r.account_number || JSON.stringify(r);
+    function mPass() { let mk = ''; try { mk = sessionStorage.getItem('mk') || '' } catch (e) { } if (!mk) mk = prompt('Nhập mật khẩu (APP_PASSWORD đã đặt trên Vercel):') || ''; return mk }
+    async function mPull(mk, desc, st) {
+        const all = []; let total = 0, prev = '';
+        for (let p = 1; p <= 200; p++) {
+            st.textContent = `Đang tải trang ${p}… (${all.length}${total ? ' / ' + total : ''} khách)`;
+            const r = await fetch('/api/misa-customers?page=' + p + '&pageSize=100&desc=' + desc, { headers: { 'x-pass': mk } }), j = await r.json().catch(() => ({}));
+            if (r.status === 401) { try { sessionStorage.removeItem('mk') } catch (e) { } }
+            if (!r.ok) throw new Error(j.error || 'Lỗi ' + r.status);
+            if (p === 1) { try { sessionStorage.setItem('mk', mk) } catch (e) { } if (desc === '1') { $('misaJson').textContent = JSON.stringify(j, null, 2).slice(0, 6000); $('misaRaw').hidden = false } total = mTotal(j) }
+            const ds = dsMang(j) || []; if (!ds.length) break;
+            const f = JSON.stringify(ds[0]); if (f === prev) break; prev = f;
+            all.push(...ds); if (total && all.length >= total) break
+        }
+        return { all, total }
+    }
     $('misa').onclick = async () => {
-        const st = $('misaSt'), nut = $('misa'); let mk = '';
-        try { mk = sessionStorage.getItem('mk') || '' } catch (e) { }
-        if (!mk) { mk = prompt('Nhập mật khẩu (APP_PASSWORD đã đặt trên Vercel):') || ''; if (!mk) return }
-        nut.disabled = true; let all = [], total = 0, prev = '';
+        const st = $('misaSt'), nut = $('misa'), mk = mPass(); if (!mk) return;
+        nut.disabled = true;
         try {
-            for (let p = 1; p <= 200; p++) {
-                st.textContent = `Đang tải trang ${p}… (${all.length}${total ? ' / ' + total : ''} khách)`;
-                const r = await fetch('/api/misa-customers?page=' + p + '&pageSize=100', { headers: { 'x-pass': mk } }), j = await r.json().catch(() => ({}));
-                if (r.status === 401) { try { sessionStorage.removeItem('mk') } catch (e) { } }
-                if (!r.ok) throw new Error(j.error || 'Lỗi ' + r.status);
-                if (p === 1) { try { sessionStorage.setItem('mk', mk) } catch (e) { } $('misaJson').textContent = JSON.stringify(j, null, 2).slice(0, 6000); $('misaRaw').hidden = false; total = mTotal(j) }
-                const ds = dsMang(j) || []; if (!ds.length) break;
-                const f = JSON.stringify(ds[0]); if (f === prev) break; prev = f;
-                all.push(...ds); if (total && all.length >= total) break
-            }
-            const seen = new Set(); all = all.filter(r => { const k = r.id || r.account_id || r.account_number || JSON.stringify(r); if (seen.has(k)) return false; seen.add(k); return true });
-            MR = all.map(mStrip); mpSel = -1; mpPage = 1; $('mpDet').hidden = true;
-            mKeys(); mRebuild(); mBuildMap(); mApply();
-            $('mpCount').textContent = MR.length + ' khách';
-            st.textContent = total && total !== MR.length ? `Đã tải ${MR.length} khách, nhưng MISA báo tổng ${total}. Gửi lại mục “Dữ liệu gốc” để kiểm tra.` : 'Đã tải xong' + (total ? ` (${total} khách theo MISA).` : '.')
+            const { all, total } = await mPull(mk, '1', st), seen = new Set();
+            MR = all.filter(r => { const k = mKey(r); if (seen.has(k)) return false; seen.add(k); return true }).map(mStrip);
+            mpSel = -1; mpPage = 1; mKeys(); mRebuild(); mBuildMap(); mApply();
+            $('mpCount').textContent = MR.length + ' khách'; $('mpScan').hidden = false;
+            st.textContent = total && total !== MR.length ? `Đã tải ${MR.length} khách, nhưng MISA báo tổng ${total}.` : 'Đã tải xong' + (total ? ` (${total} khách theo MISA).` : '.')
         } catch (e) { st.textContent = 'Lỗi: ' + e.message }
         nut.disabled = false
+    };
+    $('mpScan').onclick = async () => {
+        const st = $('misaSt'), nut = $('mpScan'), mk = mPass(); if (!mk || !MR.length) return;
+        nut.disabled = true;
+        try {
+            const { all } = await mPull(mk, '0', st), have = new Set(MR.map(mKey)); let them = 0;
+            for (const r0 of all) { const r = mStrip(r0), k = mKey(r); if (!have.has(k)) { have.add(k); MR.push(r); them++ } }
+            if (them) { mKeys(); mRebuild(); mBuildMap(); mApply(); $('mpCount').textContent = MR.length + ' khách' }
+            st.textContent = them ? `Quét bổ sung: tìm thêm ${them} khách (tổng ${MR.length}).` : `Quét bổ sung: không có khách mới, MISA API chỉ trả ${MR.length} khách.`
+        } catch (e) { st.textContent = 'Lỗi: ' + e.message }
+        nut.disabled = false
+    };
+    /* --- cửa sổ chi tiết khách hàng --- */
+    function mFields() {
+        const q = mNb($('mmQ').value.trim()), e = Object.entries(MR[mmCur]).filter(([k, v]) => !q || mNb(k + ' ' + mLab(k) + ' ' + mFmt(v)).includes(q));
+        $('mmN').textContent = `(${e.length})`;
+        $('mmDl').innerHTML = e.map(([k, v]) => `<dt data-k="${mHx(k)}" title="Bấm để đặt tên hiển thị">${mHx(mLab(k))}${mpLab[k] ? `<small>${mHx(k)}</small>` : ''}</dt><dd>${mHx(mFmt(v))}</dd>`).join('') || '<dd style="grid-column:1/-1">Không có trường nào khớp.</dd>'
+    }
+    function mView(i) {
+        const m = MM[i]; if (!m) return; mmCur = i; mmLast = document.activeElement;
+        $('mmTitle').textContent = m.ten || '(chưa có tên)';
+        $('mmSub').innerHTML = [m.id && `<span class="code">${mHx(m.id)}</span>`, m.dt && `<span>${mHx(m.dt)}</span>`, m.em && `<span>${mHx(m.em)}</span>`].filter(Boolean).join('');
+        $('mmMain').innerHTML = [['Mã khách hàng', m.id], ['Họ tên', m.ten], ['Điện thoại', m.dt], ['Email', m.em], ['Địa chỉ', m.dc], ['Năm sinh', m.ns]].map(([l, v]) => `<div><span>${l}</span><b>${v ? mHx(v) : '—'}</b></div>`).join('');
+        const tt = [m.tt, m.tx].filter(Boolean);
+        $('mmTT').innerHTML = tt.length ? tt.map(t => `<p>${mHx(t)}</p>`).join('') : '<span class="mu">Chưa có thông tin tình trạng. Mở “Cấu hình trường dữ liệu MISA” để chọn đúng trường.</span>';
+        $('mmQ').value = ''; mFields(); $('mpModal').hidden = false; $('mmX').focus()
+    }
+    function mClose() { $('mpModal').hidden = true; if (mmLast && mmLast.focus) mmLast.focus() }
+    $('mmX').onclick = $('mmClose').onclick = mClose;
+    $('mpModal').onclick = e => { if (e.target === $('mpModal')) mClose() };
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('mpModal').hidden) mClose() });
+    $('mmQ').oninput = mFields;
+    $('mmFill').onclick = () => { const i = mmCur; mClose(); mChon(i) };
+    $('mmDl').onclick = e => {
+        const dt = e.target.closest('dt[data-k]'); if (!dt) return; const k = dt.dataset.k;
+        const t = prompt('Tên hiển thị cho trường “' + k + '” (để trống để về tên gốc):', mpLab[k] || ''); if (t === null) return;
+        if (t.trim()) mpLab[k] = t.trim(); else delete mpLab[k];
+        try { localStorage.setItem('misaLabels', JSON.stringify(mpLab)) } catch (x) { }
+        mFields(); mBuildMap()
     };
     $('loc').oninput = () => { clearTimeout(mpTimer); mpTimer = setTimeout(() => { mpPage = 1; mApply() }, 120) };
     $('mpClear').onclick = () => { $('loc').value = ''; mpPage = 1; mApply(); $('loc').focus() };
@@ -788,8 +877,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     $('mpPrev').onclick = () => { mpPage--; mApply() };
     $('mpNext').onclick = () => { mpPage++; mApply() };
     $('mpHead').onclick = e => { const th = e.target.closest('th[data-k]'); if (!th) return; const k = th.dataset.k; mpSort = mpSort.k === k ? { k, d: -mpSort.d } : { k, d: 1 }; mApply() };
-    $('mpRows').onclick = e => { const tr = e.target.closest('tr[data-i]'); if (tr) mChon(+tr.dataset.i) };
-    $('mpRows').onkeydown = e => { if (e.key !== 'Enter' && e.key !== ' ') return; const tr = e.target.closest('tr[data-i]'); if (tr) { e.preventDefault(); mChon(+tr.dataset.i) } };
+    $('mpRows').onclick = e => { const v = e.target.closest('button.view'); if (v) { mView(+v.dataset.v); return } const tr = e.target.closest('tr[data-i]'); if (tr) mChon(+tr.dataset.i) };
+    $('mpRows').onkeydown = e => { if (e.key !== 'Enter' && e.key !== ' ') return; if (e.target.closest('button')) return; const tr = e.target.closest('tr[data-i]'); if (tr) { e.preventDefault(); mChon(+tr.dataset.i) } };
     $('mpMap').onchange = e => { const s = e.target.closest('select[data-f]'); if (!s) return; mpMap[s.dataset.f] = s.value; try { localStorage.setItem('misaMap', JSON.stringify(mpMap)) } catch (x) { } mRebuild(); mApply() };
     $('mpReset').onclick = () => { mpMap = {}; try { localStorage.removeItem('misaMap') } catch (x) { } mRebuild(); mBuildMap(); mApply() };
     $('mpToggle').onclick = () => { const b = $('mpBody'); b.hidden = !b.hidden; $('mpToggle').textContent = b.hidden ? 'Mở rộng' : 'Thu gọn'; $('mpToggle').setAttribute('aria-expanded', String(!b.hidden)) };

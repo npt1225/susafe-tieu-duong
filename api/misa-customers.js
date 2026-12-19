@@ -39,7 +39,7 @@ module.exports = async (req, res) => {
     const pageSize = Math.min(100, Math.max(1, parseInt(req.query.pageSize, 10) || 100));
     const token = await layToken();
 
-    const r = await fetch(`${BASE}/Customers?page=${page}&pageSize=${pageSize}&orderBy=modified_date&isDescending=true`, {
+    const r = await fetch(`${BASE}/Customers?page=${page}&pageSize=${pageSize}&orderBy=modified_date&isDescending=${req.query.desc === '0' ? 'false' : 'true'}`, {
       headers: { Authorization: 'Bearer ' + token, 'api-key': process.env.MISA_API_KEY },
     });
     const text = await r.text();
