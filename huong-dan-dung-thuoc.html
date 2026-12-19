@@ -752,7 +752,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         ['ty', 'Thuốc tây đang dùng (nạp vào ô “Thuốc tây đang dùng theo toa”)', ['custom_field15']],
         ['tx', 'Thông tin bệnh bổ sung (ghép thêm vào Tình trạng)', []]
     ];
-    const MCOLS = [['stt', 'STT', 0], ['id', 'Mã KH', 1], ['ten', 'Họ tên', 1], ['dt', 'Điện thoại', 1], ['em', 'Email', 1], ['dc', 'Địa chỉ', 1], ['tt', 'Tình trạng', 0], ['act', 'Chi tiết', 0]];
+    const MCOLS = [['stt', 'STT', 0], ['id', 'Mã KH', 1], ['ten', 'Họ tên', 1], ['dt', 'Điện thoại', 1], ['tc', 'Tuổi · Cao · Nặng', 1], ['dc', 'Địa chỉ', 1], ['tt', 'Tình trạng', 0], ['act', 'Chi tiết', 0]];
     let mpLab = {}, mmCur = -1, mmLast = null, MR = [], MM = [], MV = [], MC = {}, MX = {}, ML = {}, MK = [], mpPage = 1, mpSel = -1, mpSort = { k: '', d: 1 }, mpMap = {}, mpTimer = 0, mpToastT = 0;
     try { mpMap = JSON.parse(localStorage.getItem('misaMap') || '{}') || {} } catch (e) { mpMap = {} }
     try { mpLab = JSON.parse(localStorage.getItem('misaLabels') || '{}') || {} } catch (e) { mpLab = {} }
@@ -760,7 +760,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     const mFmt = v => { if (v === true) return 'Có'; if (v === false) return 'Không'; if (v && typeof v === 'object') return JSON.stringify(v); const s = String(v), d = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/); if (d && /^\d{4}-\d{2}-\d{2}([T ]|$)/.test(s)) return d[3] + '/' + d[2] + '/' + d[1] + (d[4] && (d[4] !== '00' || d[5] !== '00') ? ' ' + d[4] + ':' + d[5] : ''); return s };
 
     function mParseBM(src) {
-        const o = { ns: '', cao: '', nang: '' }; if (!src) return o;
+        const o = { ns: '', cao: '', nang: '', tuoi: '' }; if (!src) return o;
         let t = String(src).replace(/(\d),(\d{1,2})(?=\s*(?:kg|m)\b)/gi, '$1.$2');
         const num = x => { const n = Math.round(parseFloat(x) * 10) / 10; return String(n) };
         let m = t.match(/(?<!\d)(\d{2,3}(?:\.\d+)?)\s*kg\b/i); if (m) { o.nang = num(m[1]); t = t.replace(m[0], ' ') }
@@ -768,9 +768,11 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         if (m) { o.cao = num(m[1]); t = t.replace(m[0], ' ') }
         else { m = t.match(/(?<![\d.])([12]\.\d{1,2})\s*m\b/i); if (m) { o.cao = num(parseFloat(m[1]) * 100); t = t.replace(m[0], ' ') } }
         m = t.match(/(?<!\d)(19\d{2}|20\d{2})(?!\d)/); if (m) { o.ns = m[1]; t = t.replace(m[1], ' ') }
+        m = t.match(/(?<![\d.])(\d{1,3})\s*(?:tuổi|tuoi|t)\b/i); if (m && +m[1] >= 1 && +m[1] <= 120) { o.tuoi = +m[1]; t = t.replace(m[0], ' ') }
         const rest = (t.match(/\d+(?:\.\d+)?/g) || []).map(parseFloat);
         if (!o.cao) { const h = rest.find(n => n >= 100 && n <= 230); if (h) { o.cao = num(h); rest.splice(rest.indexOf(h), 1) } }
         if (!o.nang) { const w = rest.find(n => n >= 25 && n <= 199); if (w) o.nang = num(w) }
+        if (!o.ns && o.tuoi) o.ns = String(new Date().getFullYear() - o.tuoi);
         return o
     }
     const mStrip = r => { const o = {}; for (const k in r) { const v = r[k]; if (v == null || v === '' || (Array.isArray(v) && !v.length)) continue; o[k] = v } return o };
@@ -785,7 +787,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     function mRebuild() {
         const c = {}; MF.forEach(x => c[x[0]] = mCur(x[0]));
         MM = MR.map((r, i) => {
-            const m = { i, id: mGv(r, c.id), ten: mGv(r, c.ten), dt: mGv(r, c.dt), em: mGv(r, c.em), dc: mGv(r, c.dc) || mGv(r, 'shipping_address') || mGv(r, 'billing_address'), tt: mGv(r, c.tt), tx: mGv(r, c.tx), tay: mGv(r, c.ty), ns: (mGv(r, c.ns).match(/(19|20)\d{2}/) || [''])[0] }, b = mParseBM(mGv(r, c.bm)); m.ns = b.ns || m.ns; m.cao = b.cao; m.nang = b.nang;
+            const m = { i, id: mGv(r, c.id), ten: mGv(r, c.ten), dt: mGv(r, c.dt), em: mGv(r, c.em), dc: mGv(r, c.dc) || mGv(r, 'shipping_address') || mGv(r, 'billing_address'), tt: mGv(r, c.tt), tx: mGv(r, c.tx), tay: mGv(r, c.ty), ns: (mGv(r, c.ns).match(/(19|20)\d{2}/) || [''])[0] }, b = mParseBM(mGv(r, c.bm)); m.ns = b.ns || m.ns; m.cao = b.cao; m.nang = b.nang; m.tuoi = b.tuoi || (m.ns ? new Date().getFullYear() - m.ns : ''); m.tc = [m.tuoi ? m.tuoi + ' tuổi' : '', m.cao ? m.cao + ' cm' : '', m.nang ? m.nang + ' kg' : ''].filter(Boolean).join(' · ');
             m.q = mNb([m.ten, m.id, m.dt.replace(/[^\d]/g, ''), m.dt, m.em, mGv(r, 'id'), mGv(r, 'account_id'), mGv(r, 'account_number')].join(' '));
             return m
         })
@@ -805,7 +807,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         $('mpRows').innerHTML = !MM.length
             ? '<tr class="empty"><td colspan="8">Bấm “Tải từ MISA” để lấy danh sách khách hàng, hoặc gõ mã khách hàng rồi bấm “Tra mã trên MISA”.</td></tr>'
             : !pg.length ? `<tr class="empty"><td colspan="8">Không tìm thấy “${mHx($('loc').value.trim())}” trong danh sách đã tải.<br>Bấm “Tra mã trên MISA” (hoặc Enter) để hỏi trực tiếp MISA, kể cả khách chưa có trong bảng.</td></tr>`
-            : pg.map((m, j) => `<tr data-i="${m.i}" tabindex="0"${m.i === mpSel ? ' class="on"' : ''}><td class="c">${a + j + 1}</td><td>${m.id ? `<span class="code">${mHx(m.id)}</span>` : mu}</td><td class="nm">${m.ten ? `<div class="clamp" title="${mHx(m.ten)}">${mHx(m.ten)}</div>` : '<span class="mu">(chưa có tên)</span>'}</td><td>${mHx(m.dt) || mu}</td><td>${cell(m.em)}</td><td>${cell(m.dc)}</td><td>${cell(m.tt)}</td><td><button type="button" class="view" data-v="${m.i}">Xem</button></td></tr>`).join('');
+            : pg.map((m, j) => `<tr data-i="${m.i}" tabindex="0"${m.i === mpSel ? ' class="on"' : ''}><td class="c">${a + j + 1}</td><td>${m.id ? `<span class="code">${mHx(m.id)}</span>` : mu}</td><td class="nm">${m.ten ? `<div class="clamp" title="${mHx(m.ten)}">${mHx(m.ten)}</div>` : '<span class="mu">(chưa có tên)</span>'}</td><td>${mHx(m.dt) || mu}</td><td>${cell(m.tc)}</td><td>${cell(m.dc)}</td><td>${cell(m.tt)}</td><td><button type="button" class="view" data-v="${m.i}">Xem</button></td></tr>`).join('');
         $('mpInfo').textContent = MM.length ? (MV.length ? `Hiển thị ${a + 1}–${a + pg.length} / ${MV.length} khách` : '0 khách') + (MV.length < MM.length ? ` (lọc từ ${MM.length})` : '') : '';
         $('mpPage').textContent = MM.length ? `Trang ${mpPage}/${pages}` : '';
         $('mpPrev').disabled = mpPage <= 1; $('mpNext').disabled = mpPage >= pages;
