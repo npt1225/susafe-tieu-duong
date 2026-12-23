@@ -576,8 +576,8 @@
         <fieldset id="benh">
             <legend><b>Tình trạng và thuốc đang dùng</b></legend>
             <label>Tình trạng bệnh hiện nay<textarea id="hn" rows="4" placeholder="Xoang, cổ họng, cột sống, bao tử…"></textarea></label>
-            <label>Bệnh lý khác kèm theo, sinh hoạt<textarea id="bk" rows="4" placeholder="Tinh thần, thể dục, công việc…"></textarea></label>
-            <label>Thuốc tây đang dùng theo toa<textarea id="tay" rows="3" placeholder="Tên thuốc, hàm lượng, số viên/ngày"></textarea></label>
+            <label>Bệnh lý khác kèm theo, mức độ<textarea id="bk" rows="4" placeholder="Tinh thần, thể dục, công việc…"></textarea></label>
+            <label>Các thuốc đang dùng trước đây và hiện nay<textarea id="tay" rows="3" placeholder="Tên thuốc, hàm lượng, số viên/ngày"></textarea></label>
             <label>Ghi chú khác (xét nghiệm, bệnh nền)<textarea id="tt" rows="4"></textarea></label>
         </fieldset>
         </div><div><div id="warn"></div>
@@ -706,7 +706,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         const child = check(), su = $('su').checked, k = $('lich').value, v = i => $(i).value.trim(); edited = false; $('tao').hidden = true; unok(); $('secs').innerHTML = '';
         ready = !!v('ten') && !(su && (child || !k));
         $('info').textContent = `Họ tên: ${v('ten').toUpperCase() || '................'}\n${[v('ns') && 'Năm sinh: ' + v('ns'), v('cao') && 'Cao: ' + v('cao') + ' cm', v('nang') && 'Nặng: ' + v('nang') + ' kg'].filter(Boolean).join('    ')}\nĐịa chỉ: ${v('dc')}\nĐiện thoại: ${v('dt')}`;
-        let n = 0; const item = (h, b, r) => add(++n + '. ' + h, b, r); for (const [i, h] of [['hn', 'Tình trạng bệnh hiện nay'], ['bk', 'Bệnh lý khác kèm theo, sinh hoạt'], ['tt', 'Tình trạng ghi nhận']]) if (v(i)) add(h, v(i));
+        let n = 0; const item = (h, b, r) => add(++n + '. ' + h, b, r); for (const [i, h] of [['hn', 'Tình trạng bệnh hiện nay'], ['bk', 'Bệnh lý khác kèm theo, mức độ'], ['tt', 'Tình trạng ghi nhận']]) if (v(i)) add(h, v(i));
         if (su) {
             const h = 'Thuốc tiểu đường SUSAFE';
             if (child) item(h, 'Người dưới 18 tuổi: không lập lịch liều, chuyển bác sĩ.'); else if (!k) item(h, 'Chưa chọn lịch tăng liều.'); else {
@@ -759,7 +759,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         ['ty', 'Thuốc tây đang dùng (nạp vào ô “Thuốc tây đang dùng theo toa”)', ['custom_field15']],
         ['tx', 'Thông tin bệnh bổ sung (ghép thêm vào Tình trạng)', []],
         ['hn', 'Tình trạng bệnh hiện nay', []],
-        ['bk', 'Bệnh lý khác kèm theo, sinh hoạt', []]
+        ['bk', 'Bệnh lý khác kèm theo, mức độ', []]
     ];
     const MCOLS = [['stt', 'STT', 0], ['id', 'Mã KH', 1], ['ten', 'Họ tên', 1], ['dt', 'Điện thoại', 1], ['tc', 'Tuổi · Cao · Nặng', 1], ['dc', 'Địa chỉ', 1], ['tt', 'Tình trạng', 0], ['act', 'Chi tiết', 0]];
     let mpLab = {}, mmCur = -1, mmLast = null, MR = [], MM = [], MV = [], MC = {}, MX = {}, ML = {}, MK = [], mpPage = 1, mpSel = -1, mpSort = { k: '', d: 1 }, mpMap = {}, mpTimer = 0, mpToastT = 0;
