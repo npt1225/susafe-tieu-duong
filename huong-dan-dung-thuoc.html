@@ -378,7 +378,8 @@
         aside h1 { margin-bottom: 6px }
         aside label { margin-top: 6px }
         aside input, aside select, aside textarea { padding: 5px 7px }
-        aside #tt { height: 190px }
+        aside textarea { resize: vertical }
+        aside #benh { margin-top: 10px }
         aside button { margin-top: 8px }
     }
     @media screen and (min-width: 1200px) {
@@ -572,8 +573,13 @@
         <div class="row"><label>Năm sinh<input id="ns"></label><label>Cao (cm)<input id="cao"></label><label>Nặng
                 (kg)<input id="nang"></label></div>
         <label>Điện thoại<input id="dt"></label><label>Địa chỉ<input id="dc"></label>
-        <label>Tình trạng (bệnh nền, xét nghiệm, thói quen)<textarea id="tt" rows="6"></textarea></label>
-        <label>Thuốc tây đang dùng theo toa<textarea id="tay" rows="2"></textarea></label>
+        <fieldset id="benh">
+            <legend><b>Tình trạng và thuốc đang dùng</b></legend>
+            <label>Tình trạng bệnh hiện nay<textarea id="hn" rows="4" placeholder="Xoang, cổ họng, cột sống, bao tử…"></textarea></label>
+            <label>Bệnh lý khác kèm theo, sinh hoạt<textarea id="bk" rows="4" placeholder="Tinh thần, thể dục, công việc…"></textarea></label>
+            <label>Thuốc tây đang dùng theo toa<textarea id="tay" rows="3" placeholder="Tên thuốc, hàm lượng, số viên/ngày"></textarea></label>
+            <label>Ghi chú khác (xét nghiệm, bệnh nền)<textarea id="tt" rows="4"></textarea></label>
+        </fieldset>
         </div><div><div id="warn"></div>
         <fieldset id="nhom">
             <legend><b>Bệnh và thuốc đề xuất</b></legend><label style="font-weight:400"><input type="checkbox" id="b0"
@@ -635,8 +641,9 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     $('lich').add(new Option('Chọn lịch liều', '')); for (const k in S) $('lich').add(new Option(S[k][0], k));
     BT.forEach((t, i) => $('bt').add(new Option(i ? t.replace(/\.$/, '') : t, i)));
     KH.forEach((k, i) => $('kh').add(new Option(k.ten + (k.dt ? ' - ' + k.dt : ''), i)));
+    const benhText = () => ['hn', 'bk', 'tt'].map(i => $(i).value.trim()).filter(Boolean).join('\n');
     function check() {
-        const t = $('tt').value.toLowerCase(), y = +$('ns').value, age = y ? new Date().getFullYear() - y : 0, w = +$('nang').value, m = [];
+        const t = benhText().toLowerCase(), y = +$('ns').value, age = y ? new Date().getFullYear() - y : 0, w = +$('nang').value, m = [];
         if (age && age < 18) m.push('Bệnh nhân dưới 18 tuổi: không tạo lịch liều ở đây, cần bác sĩ nhi/nội tiết.');
         if (/suy thận|egfr|đạm niệu/.test(t)) m.push('Có dấu hiệu bệnh thận: cần bác sĩ xem trước; nếu vẫn dùng, cân nhắc lịch rất chậm.');
         if (/men gan|hbsag|viêm gan/.test(t)) m.push('Có vấn đề gan: cần xét nghiệm và bác sĩ xem trước khi dùng.');
@@ -650,14 +657,14 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         return RE.map(r => c.some(x => { const m = x.match(r); return !!m && !/[^\p{L}](ko|không|chưa)[^\p{L}]/u.test(x.slice(0, m.index + 1)) && !/(xoang|đàm)[^:]*:\s*(ko|không)|không ghi nhận|xoang[^.]*(tốt|ko thấy)/u.test(x) }))
     }
     function suggest() {
-        const d = [0, 1, 2, 3, 4].map(i => $('b' + i).checked), t = $('tt').value.toLowerCase(), y = +$('ns').value, age = y ? new Date().getFullYear() - y : 0, w = +$('nang').value, why = [];
+        const d = [0, 1, 2, 3, 4].map(i => $('b' + i).checked), t = benhText().toLowerCase(), y = +$('ns').value, age = y ? new Date().getFullYear() - y : 0, w = +$('nang').value, why = [];
         let lich = ''; const all = t + ' ' + $('tay').value.toLowerCase(); if (d[0] && /corticoid|nhịn ăn|thùng/.test(all)) why.push('CHƯA đề xuất lịch SUSAFE: cần bác sĩ xem trước (corticoid, nhịn ăn hoặc uống nhiều bia rượu).'); else if (d[0] && !(age && age < 18)) { if (/suy thận|egfr|đạm niệu|men gan|hbsag|viêm gan/.test(t)) { lich = 'D'; why.push('Lịch rất chậm vì có ghi nhận gan/thận.') } else if (age >= 70 || (w && w < 45) || /đột quỵ|tai biến/.test(t)) { lich = 'C'; why.push('Lịch chậm vì lớn tuổi, nhẹ cân hoặc từng tai biến.') } else if (/chích|tiêm|insulin|gliclazid|glimepirid/.test(all)) { lich = 'A'; why.push('Lịch chuẩn như file mẫu. Đang dùng thuốc dễ hạ đường huyết: theo dõi sát, thầy thuốc cân nhắc lịch chậm nếu cần.') } else { lich = 'A'; why.push('Lịch chuẩn: 3 ngày đầu 5 ml, các nấc sau 4 ngày, lên 30 ml.') } }
         $('su').checked = d[0]; $('lich').value = lich; $('bt').value = d[2] ? (/trào ngược|gerd|viêm loét/.test(t) ? 5 : 2) : 0; $('xoang').value = d[3] ? '1 lần (TỐI)' : ''; $('stm').checked = d[4];
         if (d[2]) why.push('Bao tử: liều ' + ($('bt').value == 5 ? 'trào ngược' : 'nhẹ') + ', thầy thuốc chỉnh lại nếu cần.'); if (d[1]) why.push('Huyết áp: không thêm thuốc, chỉ nhắc đo và uống đúng toa.'); if (!d.some(Boolean)) why.push('Ghi chú chưa nêu rõ bệnh: hãy tự tích ô.'); $('lydo').textContent = why.join('\n')
     }
     const DA = { "0913566984": [0], "0373022482": [0], "0936132627": [0], "0969522298": [0], "0357343243": [0], "0336676795": [0], "0986462757": [0], "0982361667": [0], "0966302783": [0], "0336599064": [0, 2], "0976121059": [0, 2], "0832762288": [4] };
     const VD = ["00000", "11000", "10000", "10110", "00000", "10000", "10110", "10100", "00001", "10000", "10000", "10000", "10000", "00100", "10110", "00000", "10000", "11000", "10000", "10000", "11000", "11110", "10000", "11100","11110"];
-    function auto() { const i = $('kh').value, k = i === '' ? null : KH[i]; if (k && VD[i] && $('tt').value === (k.tt || '').replace(/\r/g, '')) { [...VD[i]].forEach((v, j) => $('b' + j).checked = v === '1'); suggest(); return } const old = DA[$('dt').value.trim()] || []; detect($('tt').value + '\n' + $('tay').value).forEach((v, i) => $('b' + i).checked = v || old.includes(i)); suggest() }
+    function auto() { const i = $('kh').value, k = i === '' ? null : KH[i]; if (k && VD[i] && !$('hn').value && !$('bk').value && $('tt').value === (k.tt || '').replace(/\r/g, '')) { [...VD[i]].forEach((v, j) => $('b' + j).checked = v === '1'); suggest(); return } const old = DA[$('dt').value.trim()] || []; detect(benhText() + '\n' + $('tay').value).forEach((v, i) => $('b' + i).checked = v || old.includes(i)); suggest() }
     function add(h, b, rows) {
         const d = document.createElement('section'); d.className = 'sec' + (h.startsWith('Khi nào') ? ' alert' : ''); d.innerHTML = '<span class="tool"><button title="Đưa lên">↑</button><button title="Xóa mục">✕</button></span><h3 contenteditable></h3><div contenteditable></div>';
         d.querySelector('h3').textContent = h; const c = d.querySelector('div'); c.textContent = b;
@@ -699,7 +706,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         const child = check(), su = $('su').checked, k = $('lich').value, v = i => $(i).value.trim(); edited = false; $('tao').hidden = true; unok(); $('secs').innerHTML = '';
         ready = !!v('ten') && !(su && (child || !k));
         $('info').textContent = `Họ tên: ${v('ten').toUpperCase() || '................'}\n${[v('ns') && 'Năm sinh: ' + v('ns'), v('cao') && 'Cao: ' + v('cao') + ' cm', v('nang') && 'Nặng: ' + v('nang') + ' kg'].filter(Boolean).join('    ')}\nĐịa chỉ: ${v('dc')}\nĐiện thoại: ${v('dt')}`;
-        let n = 0; const item = (h, b, r) => add(++n + '. ' + h, b, r); if (v('tt')) add('Tình trạng ghi nhận', v('tt'));
+        let n = 0; const item = (h, b, r) => add(++n + '. ' + h, b, r); for (const [i, h] of [['hn', 'Tình trạng bệnh hiện nay'], ['bk', 'Bệnh lý khác kèm theo, sinh hoạt'], ['tt', 'Tình trạng ghi nhận']]) if (v(i)) add(h, v(i));
         if (su) {
             const h = 'Thuốc tiểu đường SUSAFE';
             if (child) item(h, 'Người dưới 18 tuổi: không lập lịch liều, chuyển bác sĩ.'); else if (!k) item(h, 'Chưa chọn lịch tăng liều.'); else {
@@ -718,12 +725,12 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         add('Tiên liệu', 'Huyết áp có thể tăng nhẹ trong vài liều đầu tiên, đường huyết dao động tăng trong 2-3 tuần đầu tiên sau đó tự hạ xuống, đau nhức uể oải vài ngày đầu.');
         add('Liên hệ', 'Thầy Đạo 0983 969 596 hoặc CSKH 097 229 0 229.')
     };
-    function load(o) { for (const i of ['ten', 'ns', 'cao', 'nang', 'dt', 'dc', 'tt', 'tay']) $(i).value = o[i] || ''; $('lich').value = o.lich || ''; $('bt').value = o.bt || 0; $('xoang').value = o.xoang || ''; $('do').value = 2; $('xn').value = 3; auto(); render() }
+    function load(o) { for (const i of ['ten', 'ns', 'cao', 'nang', 'dt', 'dc', 'hn', 'bk', 'tt', 'tay']) $(i).value = o[i] || ''; $('lich').value = o.lich || ''; $('bt').value = o.bt || 0; $('xoang').value = o.xoang || ''; $('do').value = 2; $('xn').value = 3; auto(); render() }
     const keep = () => !edited || confirm('Bạn đã sửa tay trên bản hướng dẫn. Bỏ các chỗ sửa?');
     $('kh').onchange = () => { if (keep()) load(KH[$('kh').value] || {}) };
     $('test').onclick = () => { if (!keep()) return; $('kh').value = ''; load({ ten: 'Nguyễn Thị Tiền', ns: '1986', cao: '148', nang: '57', dt: '0373022482', dc: 'Thôn Bu Xia, xã Đăk Ơ, huyện Bù Gia Mập, Bình Phước', tt: 'Tiểu đường 4 tháng, trào ngược dạ dày (GERD), đàm vướng họng, khó ngủ, tinh thần thong thả. Glucose 12,3 mmol/L, HbA1c 9,3%.', lich: 'B', bt: 5, xoang: '1 lần (TỐI)' }) };
     $('tao').onclick = render;
-    const form = e => { if (['ok', 'kh'].includes(e.target.id)) return; if (['tt', 'tay', 'ns', 'nang'].includes(e.target.id)) auto(); else if (/^b\d$/.test(e.target.id)) suggest(); if (edited) { $('tao').hidden = false; unok(); check() } else render() };
+    const form = e => { if (['ok', 'kh'].includes(e.target.id)) return; if (['hn', 'bk', 'tt', 'tay', 'ns', 'nang'].includes(e.target.id)) auto(); else if (/^b\d$/.test(e.target.id)) suggest(); if (edited) { $('tao').hidden = false; unok(); check() } else render() };
     document.querySelector('aside').addEventListener('input', form);
     $('paper').addEventListener('input', touch); $('add').onclick = () => { add('Mục mới', 'Nội dung'); touch() };
     $('ok').onchange = () => { if (!ready || (edited && !$('tao').hidden && !$('secs').children.length)) $('ok').checked = false; if (!ready) alert('Cần nhập họ tên và chọn lịch liều (người dưới 18 tuổi thì bỏ chọn SUSAFE).'); $('docx').disabled = $('pdf').disabled = !$('ok').checked };
@@ -750,7 +757,9 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         ['tt', 'Tình trạng', ['description', 'note', 'notes']],
         ['bm', 'Năm sinh, chiều cao, cân nặng (VD: 1986, 148cm, 57kg)', ['custom_field13']],
         ['ty', 'Thuốc tây đang dùng (nạp vào ô “Thuốc tây đang dùng theo toa”)', ['custom_field15']],
-        ['tx', 'Thông tin bệnh bổ sung (ghép thêm vào Tình trạng)', []]
+        ['tx', 'Thông tin bệnh bổ sung (ghép thêm vào Tình trạng)', []],
+        ['hn', 'Tình trạng bệnh hiện nay', []],
+        ['bk', 'Bệnh lý khác kèm theo, sinh hoạt', []]
     ];
     const MCOLS = [['stt', 'STT', 0], ['id', 'Mã KH', 1], ['ten', 'Họ tên', 1], ['dt', 'Điện thoại', 1], ['tc', 'Tuổi · Cao · Nặng', 1], ['dc', 'Địa chỉ', 1], ['tt', 'Tình trạng', 0], ['act', 'Chi tiết', 0]];
     let mpLab = {}, mmCur = -1, mmLast = null, MR = [], MM = [], MV = [], MC = {}, MX = {}, ML = {}, MK = [], mpPage = 1, mpSel = -1, mpSort = { k: '', d: 1 }, mpMap = {}, mpTimer = 0, mpToastT = 0;
@@ -776,18 +785,33 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         return o
     }
     const mStrip = r => { const o = {}; for (const k in r) { const v = r[k]; if (v == null || v === '' || (Array.isArray(v) && !v.length)) continue; o[k] = v } return o };
-    function mKeys() { MC = {}; MX = {}; ML = {}; for (const r of MR) for (const k in r) { const v = mGv(r, k); MC[k] = (MC[k] || 0) + 1; ML[k] = (ML[k] || 0) + v.length; if (!(k in MX)) MX[k] = v } MK = Object.keys(MC).sort() }
+    function mKeys() { MC = {}; MX = {}; ML = {}; for (const r of MR) for (const k in r) { const v = mGv(r, k); MC[k] = (MC[k] || 0) + 1; ML[k] = (ML[k] || 0) + v.length; if (!(k in MX)) MX[k] = v } MK = Object.keys(MC).sort(); mScan() }
+    /* Đoán trường custom_field theo nội dung: trường có nhiều khách khớp từ khóa nhất */
+    let MG = {};
+    function mScan() {
+        MG = {}; const used = new Set(['custom_field13']);
+        for (const [f, re, min] of [['ty', /metformin|glimepirid|gliclazid|amlodipin|losartan|insulin|\d\s*mg(?![\p{L}\/])/giu, 1], ['bk', /tinh thần|thể dục|phơi nắng|công việc|mồ hôi/gi, 2], ['hn', /xoang|cổ họng|đàm|cột sống|thần kinh|bao tử|đường ruột/gi, 2]]) {
+            let best = '', bs = 0;
+            for (const k of MK) {
+                if (!/^custom_field\d+$/.test(k) || used.has(k)) continue;
+                const n = MR.filter(r => new Set((mGv(r, k).normalize('NFC').match(re) || []).map(x => x.toLowerCase())).size >= min).length;
+                if (n > bs) { bs = n; best = k }
+            }
+            if (best) { MG[f] = best; used.add(best) }
+        }
+    }
     const mGuess = f => {
+        if (MG[f]) return MG[f];
         const c = MF.find(x => x[0] === f)[2].find(k => MC[k]) || ''; if (f !== 'tt') return c;
         const ex = /address|name|mail|tel|mobile|phone|date|birth|owner|_by$|^id$|number|code|lat|lng|zip|gender|type/i; let best = '', bs = 0;
-        const tk = new Set(MF.filter(x => x[0] !== 'tt').flatMap(x => x[2])); for (const k of MK) { if (ex.test(k) || tk.has(k)) continue; const cov = MC[k] / (MR.length || 1), avg = ML[k] / MC[k], sc = cov >= .05 && avg >= 15 ? cov * avg : 0; if (sc > bs) { bs = sc; best = k } }
+        const tk = new Set([...MF.filter(x => x[0] !== 'tt').flatMap(x => x[2]), ...Object.values(MG)]); for (const k of MK) { if (ex.test(k) || tk.has(k)) continue; const cov = MC[k] / (MR.length || 1), avg = ML[k] / MC[k], sc = cov >= .05 && avg >= 15 ? cov * avg : 0; if (sc > bs) { bs = sc; best = k } }
         return best || c
     };
     const mCur = f => (f in mpMap && (mpMap[f] === '' || MC[mpMap[f]])) ? mpMap[f] : mGuess(f);
     function mRebuild() {
         const c = {}; MF.forEach(x => c[x[0]] = mCur(x[0]));
         MM = MR.map((r, i) => {
-            const m = { i, id: mGv(r, c.id), ten: mGv(r, c.ten), dt: mGv(r, c.dt), em: mGv(r, c.em), dc: mGv(r, c.dc) || mGv(r, 'shipping_address') || mGv(r, 'billing_address'), tt: mGv(r, c.tt), tx: mGv(r, c.tx), tay: mGv(r, c.ty), ns: (mGv(r, c.ns).match(/(19|20)\d{2}/) || [''])[0] }, b = mParseBM(mGv(r, c.bm)); m.ns = b.ns || m.ns; m.cao = b.cao; m.nang = b.nang; m.tuoi = b.tuoi || (m.ns ? new Date().getFullYear() - m.ns : ''); m.tc = [m.tuoi ? m.tuoi + ' tuổi' : '', m.cao ? m.cao + ' cm' : '', m.nang ? m.nang + ' kg' : ''].filter(Boolean).join(' · ');
+            const m = { i, id: mGv(r, c.id), ten: mGv(r, c.ten), dt: mGv(r, c.dt), em: mGv(r, c.em), dc: mGv(r, c.dc) || mGv(r, 'shipping_address') || mGv(r, 'billing_address'), tt: mGv(r, c.tt), tx: mGv(r, c.tx), tay: mGv(r, c.ty), hn: mGv(r, c.hn), bk: mGv(r, c.bk), ns: (mGv(r, c.ns).match(/(19|20)\d{2}/) || [''])[0] }, b = mParseBM(mGv(r, c.bm)); if ([c.hn, c.bk, c.ty].includes(c.tt)) m.tt = ''; m.ns = b.ns || m.ns; m.cao = b.cao; m.nang = b.nang; m.tuoi = b.tuoi || (m.ns ? new Date().getFullYear() - m.ns : ''); m.tc = [m.tuoi ? m.tuoi + ' tuổi' : '', m.cao ? m.cao + ' cm' : '', m.nang ? m.nang + ' kg' : ''].filter(Boolean).join(' · ');
             m.q = mNb([m.ten, m.id, m.dt.replace(/[^\d]/g, ''), m.dt, m.em, mGv(r, 'id'), mGv(r, 'account_id'), mGv(r, 'account_number')].join(' '));
             return m
         })
@@ -807,7 +831,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         $('mpRows').innerHTML = !MM.length
             ? '<tr class="empty"><td colspan="8">Bấm “Tải từ MISA” để lấy danh sách khách hàng, hoặc gõ mã khách hàng rồi bấm “Tra mã trên MISA”.</td></tr>'
             : !pg.length ? `<tr class="empty"><td colspan="8">Không tìm thấy “${mHx($('loc').value.trim())}” trong danh sách đã tải.<br>Bấm “Tra mã trên MISA” (hoặc Enter) để hỏi trực tiếp MISA, kể cả khách chưa có trong bảng.</td></tr>`
-            : pg.map((m, j) => `<tr data-i="${m.i}" tabindex="0"${m.i === mpSel ? ' class="on"' : ''}><td class="c">${a + j + 1}</td><td>${m.id ? `<span class="code">${mHx(m.id)}</span>` : mu}</td><td class="nm">${m.ten ? `<div class="clamp" title="${mHx(m.ten)}">${mHx(m.ten)}</div>` : '<span class="mu">(chưa có tên)</span>'}</td><td>${mHx(m.dt) || mu}</td><td>${cell(m.tc)}</td><td>${cell(m.dc)}</td><td>${cell(m.tt)}</td><td><button type="button" class="view" data-v="${m.i}">Xem</button></td></tr>`).join('');
+            : pg.map((m, j) => `<tr data-i="${m.i}" tabindex="0"${m.i === mpSel ? ' class="on"' : ''}><td class="c">${a + j + 1}</td><td>${m.id ? `<span class="code">${mHx(m.id)}</span>` : mu}</td><td class="nm">${m.ten ? `<div class="clamp" title="${mHx(m.ten)}">${mHx(m.ten)}</div>` : '<span class="mu">(chưa có tên)</span>'}</td><td>${mHx(m.dt) || mu}</td><td>${cell(m.tc)}</td><td>${cell(m.dc)}</td><td>${cell(m.hn || m.tt)}</td><td><button type="button" class="view" data-v="${m.i}">Xem</button></td></tr>`).join('');
         $('mpInfo').textContent = MM.length ? (MV.length ? `Hiển thị ${a + 1}–${a + pg.length} / ${MV.length} khách` : '0 khách') + (MV.length < MM.length ? ` (lọc từ ${MM.length})` : '') : '';
         $('mpPage').textContent = MM.length ? `Trang ${mpPage}/${pages}` : '';
         $('mpPrev').disabled = mpPage <= 1; $('mpNext').disabled = mpPage >= pages;
@@ -817,7 +841,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     function mChon(i) {
         const m = MM[i]; if (!m || !keep()) return;
         mpSel = i; $('kh').value = '';
-        load({ ten: m.ten, ns: m.ns, dt: m.dt.replace(/[^\d+]/g, ''), dc: m.dc, tt: [m.tt, m.tx].filter(Boolean).join('\n'), cao: m.cao, nang: m.nang, tay: m.tay });
+        load({ ten: m.ten, ns: m.ns, dt: m.dt.replace(/[^\d+]/g, ''), dc: m.dc, hn: m.hn, bk: m.bk, tt: [m.tt, m.tx].filter(Boolean).join('\n'), cao: m.cao, nang: m.nang, tay: m.tay });
         mApply(); mToast('Đã nạp vào form: ' + (m.ten || m.id));
         document.querySelector('main').scrollIntoView({ behavior: 'smooth', block: 'start' })
     }
@@ -912,8 +936,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         $('mmTitle').textContent = m.ten || '(chưa có tên)';
         $('mmSub').innerHTML = [m.id && `<span class="code">${mHx(m.id)}</span>`, m.dt && `<span>${mHx(m.dt)}</span>`, m.em && `<span>${mHx(m.em)}</span>`].filter(Boolean).join('');
         $('mmMain').innerHTML = [['Mã khách hàng', m.id], ['Họ tên', m.ten], ['Điện thoại', m.dt], ['Email', m.em], ['Địa chỉ', m.dc], ['Năm sinh', m.ns], ['Chiều cao', m.cao && m.cao + ' cm'], ['Cân nặng', m.nang && m.nang + ' kg']].map(([l, v]) => `<div><span>${l}</span><b>${v ? mHx(v) : '—'}</b></div>`).join('');
-        const tt = [m.tt, m.tx].filter(Boolean);
-        $('mmTT').innerHTML = tt.length ? tt.map(t => `<p>${mHx(t)}</p>`).join('') : '<span class="mu">Chưa có thông tin tình trạng. Mở “Cấu hình trường dữ liệu MISA” để chọn đúng trường.</span>';
+        const tt = [['Bệnh hiện nay', m.hn], ['Bệnh kèm theo, sinh hoạt', m.bk], ['Thuốc tây đang dùng', m.tay], ['Ghi chú', [m.tt, m.tx].filter(Boolean).join('\n')]].filter(x => x[1]);
+        $('mmTT').innerHTML = tt.length ? tt.map(([l, t]) => `<p><b>${l}:</b>\n${mHx(t)}</p>`).join('') : '<span class="mu">Chưa có thông tin tình trạng. Mở “Cấu hình trường dữ liệu MISA” để chọn đúng trường.</span>';
         $('mmQ').value = ''; mFields(); $('mpModal').hidden = false; $('mmX').focus()
     }
     function mClose() { $('mpModal').hidden = true; if (mmLast && mmLast.focus) mmLast.focus() }
