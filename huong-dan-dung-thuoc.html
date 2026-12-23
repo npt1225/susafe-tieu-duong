@@ -550,6 +550,14 @@
 }
 @media screen and (max-width:600px) { #paper { padding:18px } }
 </style>
+<style>
+/* Hang Nam sinh - Cao - Nang - Truoc kia: nhan nam 1 dong, thang hang */
+@media screen {
+  aside .row:has(#nangcu) { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.35fr); gap:8px }
+  aside .row:has(#nangcu)>label { white-space:nowrap; font-size:12.5px }
+  aside .row:has(#nangcu) input { display:block }
+}
+</style>
 <section id="mp" aria-label="Danh sách khách hàng MISA">
     <div class="card">
         <div class="head">
