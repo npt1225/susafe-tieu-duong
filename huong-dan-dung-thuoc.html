@@ -1229,10 +1229,29 @@ $('nkOrder').onclick = async () => {
 var PREFIX = 'TD2027', AUTO = new RegExp('^' + PREFIX + '(\\d+)$');
 function code(n) { return PREFIX + String(n).padStart(2, '0') }
 let auto = '';
-const fillCode = () => {
-  if ($('nkForm').hidden || (v('id') && v('id') !== auto)) return;
-  const max = MR.reduce((a, r) => Math.max(a, +(mGv(r, 'account_number').match(AUTO)?.[1] || 0)), 0);
-  $('nk_id').value = auto = code(max + 1); side();
+let turn = 0;
+const fillCode = async () => {
+  if ($('nkForm').hidden || edit || (v('id') && v('id') !== auto)) return;
+  const me = ++turn, box = $('nk_id'), st = $('nkSt');
+  box.value = auto = ''; box.placeholder = 'Đang hỏi MISA mã tiếp theo…'; side();
+  try {
+    const mk = pass();
+    const r = await fetch('/api/misa-customers?page=1&pageSize=100', { headers: { 'x-pass': mk } }), j = await r.json().catch(() => ({}));
+    if (!r.ok) { if (r.status === 401) sessionStorage.removeItem('mk'); throw Error(j.error || 'Lỗi ' + r.status) }
+    sessionStorage.setItem('mk', mk);
+    let d = j.data ?? j; if (typeof d === 'string') d = JSON.parse(d);
+    const codes = [...(dsMang(d) || []), ...MR].map(x => String(x.account_number || ''));
+    let n = codes.reduce((a, c) => Math.max(a, +(c.match(AUTO)?.[1] || 0)), 0) + 1;
+    for (let k = 0; ; k++, n++) {
+      let found = false;
+      try { found = !!(await mGetCode(code(n), mk)).rec } catch (e) { if (e.status !== 404) throw e }
+      if (!found) break;
+      if (k >= 200) throw Error('Không tìm được mã trống.');
+    }
+    if (me !== turn || box.value || edit) return;
+    box.value = auto = code(n); side();
+  } catch (e) { if (me === turn) st.textContent = 'Chưa lấy được mã tự động: ' + e.message }
+  finally { if (me === turn) box.placeholder = '' }
 };
 ['nkOpen', 'nkNew'].forEach(id => $(id).addEventListener('click', fillCode));
 /* Sửa khách hàng: chỉ gửi những ô đã đổi */
