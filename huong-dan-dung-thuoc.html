@@ -613,7 +613,7 @@
             <dl id="mmDl"></dl>
             <p class="hint">Bấm vào tên trường để đặt tên dễ đọc (ví dụ custom_field5 thành “Tình trạng bệnh hiện tại”). Tên được nhớ trên máy này. Ngày giờ hiển thị theo dữ liệu gốc, chưa đổi múi giờ.</p>
         </div>
-        <div class="mf"><button id="mmFill" type="button" class="go">Nạp vào form</button><button id="mmClose" type="button">Đóng</button></div>
+        <div class="mf"><button id="mmFill" type="button" class="go">Nạp vào form</button><button id="mmOrder" type="button">Tạo đơn hàng</button><button id="mmClose" type="button">Đóng</button></div>
     </div>
 </div>
 <main>
@@ -1114,7 +1114,18 @@ let kh = null;
 $('nkOpen').onclick = () => $('nk').showModal();
 $('nkX').onclick = () => $('nk').close();
 const bar = document.createElement('button'); bar.id = 'nkLast'; bar.type = 'button'; bar.hidden = true;
-$('mpBody').prepend(bar); bar.onclick = $('nkOpen').onclick;
+$('mpBody').prepend(bar); let last = null;
+function openOrder(c, title) {
+  kh = c;
+  SP.forEach((_, i) => { $('nkQ' + i).value = 0; $('nkP' + i).value = '' }); $('nkOst').textContent = '';
+  $('nkCard').textContent = `${title}: ${c.name} (${c.code})\nĐiện thoại: ${c.phone || 'chưa có'}\nĐịa chỉ: ${c.addr || 'chưa có'}`;
+  $('nkName').textContent = c.name; $('nkAva').textContent = c.name.charAt(0).toUpperCase() || '+';
+  $('nkSid').textContent = c.code; $('nkSdt').textContent = c.phone || '-'; $('nkSbk').textContent = c.bk || '-';
+  $('nkForm').hidden = true; $('nkCard').hidden = $('nkAct').hidden = false; $('nk').showModal();
+}
+bar.onclick = () => openOrder(last, 'Khách vừa thêm');
+$('mmOrder').onclick = () => { const m = MM[mmCur]; mClose(); openOrder({ code: m.id, name: m.ten, phone: m.dt, addr: m.dc, bk: m.bk }, 'Khách hàng') };
+$('nkOpen').onclick = () => { if (!$('nkForm').hidden || (kh && kh === last)) return $('nk').showModal(); $('nkNew').onclick(); $('nk').showModal() };
 let timer;
 const toast = t => { $('nkToast').textContent = t; $('nkToast').hidden = false; clearTimeout(timer); timer = setTimeout(() => $('nkToast').hidden = true, 4000) };
 $('nkNew').onclick = () => {
@@ -1135,12 +1146,17 @@ $('nkSave').onclick = async () => {
   b.disabled = true; st.textContent = 'Đang lưu…';
   try {
     const mk = pass();
-    let old = null; try { old = (await mGetCode(v('id'), mk)).rec } catch (e) { if (e.status !== 404) throw e }
-    if (old) throw Error('Mã này đã có trên MISA.');
+    const taken = async c => { try { return !!(await mGetCode(c, mk)).rec } catch (e) { if (e.status === 404) return false; throw e } };
+    for (let i = 0; await taken(v('id')); i++) {
+      const m = v('id').match(AUTO);
+      if (!m || i >= 50) throw Error('Mã này đã có trên MISA.');
+      $('nk_id').value = code(+m[1] + 1);
+    }
+    o.account_number = v('id'); side();
     await send('customer', [o], mk);
     const rec = (await mGetCode(v('id'), mk)).rec;
     if (!rec) throw Error('MISA đã nhận nhưng chưa đọc lại được. Đừng bấm lưu lần nữa, hãy kiểm tra trên MISA.');
-    mMerge([rec]); kh = { code: v('id'), name: v('ten'), phone: v('dt'), addr: v('dc') };
+    mMerge([rec]); kh = { code: v('id'), name: v('ten'), phone: v('dt'), addr: v('dc'), bk: v('bk') }; last = kh;
     const bad = Object.keys(o).filter(k => String(rec[k] ?? '').trim() !== o[k]);
     $('nkCard').textContent = `Đã tạo: ${kh.name} (${kh.code})\nĐiện thoại: ${kh.phone}\nĐịa chỉ: ${kh.addr || 'chưa có'}` + (bad.length ? `\nKiểm tra lại, MISA trả về khác ở: ${bad.join(', ')}` : '\nĐã đọc lại từ MISA, các trường khớp.');
     $('nkCard').hidden = $('nkAct').hidden = false; st.textContent = ''; $('nkForm').hidden = true; $('nk').scrollTop = 0; toast('✓ Đã thêm khách hàng ' + kh.name);
@@ -1163,5 +1179,15 @@ $('nkOrder').onclick = async () => {
   } catch (e) { st.textContent = 'Lỗi: ' + e.message + ' (kiểm tra trên MISA trước khi bấm lại)' }
   b.disabled = false;
 };
+/* Mã khách hàng tự tăng: TD202701, TD202702… Đổi PREFIX nếu muốn dạng khác */
+var PREFIX = 'TD2027', AUTO = new RegExp('^' + PREFIX + '(\\d+)$');
+function code(n) { return PREFIX + String(n).padStart(2, '0') }
+let auto = '';
+const fillCode = () => {
+  if ($('nkForm').hidden || (v('id') && v('id') !== auto)) return;
+  const max = MR.reduce((a, r) => Math.max(a, +(mGv(r, 'account_number').match(AUTO)?.[1] || 0)), 0);
+  $('nk_id').value = auto = code(max + 1); side();
+};
+['nkOpen', 'nkNew'].forEach(id => $(id).addEventListener('click', fillCode));
 })();
 </script>
