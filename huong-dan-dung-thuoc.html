@@ -1140,7 +1140,7 @@ $('nkSave').onclick = async () => {
   if (!v('id') || !v('ten') || !v('dt')) return st.textContent = 'Nhập mã khách hàng, họ tên và điện thoại.';
   if (!/^[\w.\-]{1,40}$/.test(v('id'))) return st.textContent = 'Mã khách hàng chỉ gồm chữ không dấu, số, dấu chấm, gạch ngang (VD: KH0001700).';
   if (!MR.length) return st.textContent = 'Bấm “Tải từ MISA” trước để biết đúng tên trường.';
-  const o = { account_number: v('id') }, miss = [];
+  const o = { account_number: v('id'), form_layout: 'Mẫu tiêu chuẩn' }, miss = [];
   const put = (f, val) => { if (!val) return; const k = mCur(f); k ? o[k] = val : miss.push(F.find(x => x[0] === f)?.[1] || f) };
   F.map(x => x[0]).filter(k => !['id','dc','gt','ns','cao','nang'].includes(k)).forEach(f => put(f, v(f)));
   if (v('dc')) { o.shipping_address = v('dc'); o.office_email = 'ĐỊA CHỈ SHIP: ' + v('dc') }
@@ -1177,7 +1177,7 @@ $('nkOrder').onclick = async () => {
   if (!confirm(`Tạo đơn ${sum.toLocaleString('vi-VN')} đ cho ${kh.name}?`)) return;
   b.disabled = true; st.textContent = 'Đang tạo…';
   try {
-    await send('order', [{ sale_order_no: no, sale_order_name: 'Đơn hàng ' + no, account_name: kh.name, phone: kh.phone, shipping_address: kh.addr, book_date: now, sale_order_date: now, sale_order_amount: sum, sale_order_amount_oc: sum, status: 'Chưa thực hiện', delivery_status: 'Chưa giao hàng', pay_status: 'Chưa thanh toán', revenue_status: 'Bản nháp', sale_order_product_mappings: items }], pass());
+    await send('order', [{ form_layout: 'Mẫu tiêu chuẩn', sale_order_no: no, sale_order_name: 'Đơn hàng ' + no, account_name: kh.name, phone: kh.phone, shipping_address: kh.addr, book_date: now, sale_order_date: now, sale_order_amount: sum, sale_order_amount_oc: sum, status: 'Chưa thực hiện', delivery_status: 'Chưa giao hàng', pay_status: 'Chưa thanh toán', revenue_status: 'Bản nháp', sale_order_product_mappings: items }], pass());
     st.textContent = `Đã tạo ${no}. Mở MISA kiểm tra đơn đã gắn đúng khách.`; toast('✓ Đã tạo đơn hàng ' + no);
   } catch (e) { st.textContent = 'Lỗi: ' + e.message + ' (kiểm tra trên MISA trước khi bấm lại)' }
   b.disabled = false;
