@@ -1104,9 +1104,35 @@ const side = () => { const t = v('ten'); $('nkName').textContent = t || 'Khách 
 $('nkForm').oninput = side;
 /* Hàng hóa và giá lấy từ MISA */
 let SP = [];
-$('nkItems').innerHTML = '<input id="nkFind" type="search" placeholder="Tìm theo tên hoặc mã hàng…" autocomplete="off" style="width:min(720px,100%);box-sizing:border-box;padding:9px"><div id="nkRows" style="max-height:46vh;overflow:auto;max-width:720px;border:1px solid #d9dbe1;border-radius:8px;margin:8px 0"></div><b id="nkSum" style="display:block;font-size:17px;margin-bottom:6px"></b>';
+$('nkItems').innerHTML = '<input id="nkFind" type="search" placeholder="Tìm theo tên hoặc mã hàng…" autocomplete="off" style="width:100%;box-sizing:border-box;padding:9px"><div id="nkRows" style="max-height:52vh;overflow:auto;border:1px solid #d9dbe1;border-radius:8px;margin:8px 0"></div><b id="nkSum" style="display:block;font-size:17px;margin-bottom:6px"></b>';
 const money = n => n.toLocaleString('vi-VN') + ' đ';
-const total = () => { const c = [...$('nkRows').children].filter(r => r.querySelector('.q').value > 0); $('nkSum').textContent = `Đã chọn ${c.length} món, tổng: ` + money(c.reduce((a, r) => a + r.querySelector('.q').value * r.querySelector('.p').value, 0)) };
+/* Hai cột: danh sách hàng bên trái, đơn đang chọn bên phải */
+const wrap = document.createElement('div'), left = document.createElement('div'), cart = document.createElement('div');
+wrap.style.cssText = 'display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start';
+left.style.cssText = 'flex:1 1 480px;min-width:0';
+cart.style.cssText = 'flex:1 1 340px;min-width:0;position:sticky;top:0;border:1px solid #4262f0;border-radius:10px;padding:12px;background:#fff';
+cart.innerHTML = '<b style="font-size:16px">Đơn đang chọn</b><div id="nkCart" style="max-height:40vh;overflow:auto;margin:8px 0"></div>';
+$('nkItems').before(wrap); left.append($('nkFind'), $('nkRows')); cart.append($('nkSum'), $('nkOrder'), $('nkOst')); wrap.append(left, cart);
+const total = () => {
+  const chosen = [...$('nkRows').children].filter(r => r.querySelector('.q').value > 0);
+  let sum = 0;
+  $('nkCart').replaceChildren(...chosen.map(r => {
+    const q = r.querySelector('.q'), price = r.querySelector('.p'), line = q.value * price.value, c = document.createElement('div');
+    sum += line;
+    c.style.cssText = 'padding:8px 0;border-bottom:1px solid #eceef2';
+    c.innerHTML = '<div style="display:flex;justify-content:space-between;gap:8px"><b></b><button type="button" data-x aria-label="Bỏ món">×</button></div><div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px"><button type="button" data-d="-1">−</button><input data-q type="number" min="0" aria-label="Số lượng" style="width:60px;padding:6px;text-align:center"><button type="button" data-d="1">+</button><span>×</span><input data-p type="number" min="0" aria-label="Đơn giá" style="width:105px;padding:6px"><b style="margin-left:auto"></b></div>';
+    const [name, money1] = c.querySelectorAll('b'); name.textContent = r.querySelector('b').textContent; money1.textContent = money(line);
+    c.querySelector('[data-q]').value = q.value; c.querySelector('[data-p]').value = price.value;
+    const set = (el, val) => { el.value = val; paint(r); total() };
+    c.querySelector('[data-x]').onclick = () => set(q, 0);
+    c.querySelectorAll('[data-d]').forEach(b => b.onclick = () => set(q, Math.max(0, +q.value + +b.dataset.d)));
+    c.querySelector('[data-q]').onchange = e => set(q, Math.max(0, +e.target.value));
+    c.querySelector('[data-p]').onchange = e => set(price, Math.max(0, +e.target.value));
+    return c;
+  }));
+  if (!chosen.length) $('nkCart').textContent = 'Chưa chọn món nào. Bấm + ở danh sách bên trái.';
+  $('nkSum').textContent = `${chosen.length} món, tổng: ${money(sum)}`;
+};
 const find = () => { const q = mNb($('nkFind').value); [...$('nkRows').children].forEach(r => r.hidden = !mNb(r.dataset.text).includes(q)) };
 const paint = r => r.style.background = r.querySelector('.q').value > 0 ? '#eef1ff' : '';
 function render() {
