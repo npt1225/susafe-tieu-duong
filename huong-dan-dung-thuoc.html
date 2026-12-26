@@ -1101,13 +1101,46 @@ const field = ([k,l,rows]) => `<label>${l}${rows ? `<textarea id="nk_${k}" rows=
 $('nkL').innerHTML = L.map(field).join(''); $('nkR').innerHTML = R.map(field).join('');
 const side = () => { const t = v('ten'); $('nkName').textContent = t || 'Khách hàng mới'; $('nkAva').textContent = t ? t[0].toUpperCase() : '+'; [['id','nkSid'],['dt','nkSdt'],['bk','nkSbk']].forEach(([k,e]) => $(e).textContent = v(k) || '-') };
 $('nkForm').oninput = side;
-/* Mã hàng lấy từ đơn DH0001841. Thêm sản phẩm khác vào đây. */
-const SP = [['HH000011','SUSAFE 300','Hộp'],['HH000006','GAN XANH','Gói']];
-$('nkItems').innerHTML = SP.map(([c,n,u],i) => `<div class="g"><b>${n} (${u})</b><label>Số lượng<input type="number" min="0" value="0" id="nkQ${i}"></label><label>Đơn giá (đ)<input type="number" min="0" id="nkP${i}"></label></div>`).join('');
+/* Hàng hóa và giá lấy từ MISA */
+let SP = [];
+$('nkItems').innerHTML = '<input id="nkFind" list="nkDs" placeholder="Gõ tên hoặc mã hàng rồi chọn" autocomplete="off" style="width:min(520px,100%);padding:8px"><datalist id="nkDs"></datalist> <button type="button" id="nkAdd">Thêm vào đơn</button><div id="nkRows"></div><b id="nkSum"></b>';
+const money = n => n.toLocaleString('vi-VN') + ' đ';
+const total = () => $('nkSum').textContent = 'Tổng: ' + money([...$('nkRows').children].reduce((a, r) => a + r.querySelector('.q').value * r.querySelector('.p').value, 0));
+const clearItems = () => { $('nkRows').innerHTML = ''; $('nkFind').value = ''; total() };
+let loading;
+function loadSP() {
+  return loading ||= (async () => {
+    const mk = pass(), all = new Map(); $('nkOst').textContent = 'Đang tải hàng hóa…';
+    for (let p = 1; p <= 30; p++) {
+      const r = await fetch('/api/misa-write?type=products&page=' + p, { headers: { 'x-pass': mk } }), j = await r.json().catch(() => ({}));
+      if (!r.ok || j.success === false) throw Error(j.error || JSON.stringify(j).slice(0, 200));
+      const d = typeof j.data === 'string' ? JSON.parse(j.data) : j.data || [], before = all.size;
+      d.forEach(x => x.product_code && all.set(x.product_code, { code: x.product_code, name: x.product_name || x.product_code, unit: x.usage_unit || x.unit || '', price: +(x.unit_price ?? x.sale_price ?? x.price ?? 0) }));
+      if (d.length < 100 || all.size === before) break;
+    }
+    sessionStorage.setItem('mk', mk);
+    SP = [...all.values()];
+    $('nkDs').replaceChildren(...SP.map(x => new Option(money(x.price), `${x.code} - ${x.name}`)));
+    $('nkOst').textContent = `Đã tải ${SP.length} hàng hóa.`;
+  })().catch(e => { loading = null; $('nkOst').textContent = 'Không tải được hàng hóa: ' + e.message });
+}
+$('nkFind').onfocus = loadSP;
+$('nkAdd').onclick = () => {
+  const x = SP.find(x => `${x.code} - ${x.name}` === $('nkFind').value);
+  if (!x) return $('nkOst').textContent = 'Chọn một hàng hóa trong danh sách gợi ý.';
+  if ([...$('nkRows').children].some(r => r.dataset.code === x.code)) return $('nkOst').textContent = 'Hàng này đã có, hãy sửa số lượng.';
+  const r = document.createElement('div'); r.className = 'g'; r.dataset.code = x.code;
+  r.innerHTML = '<b></b><label>Số lượng<input class="q" type="number" min="1" value="1"></label><label>Đơn giá (đ)<input class="p" type="number" min="0"></label><button type="button">Bỏ</button>';
+  r.querySelector('b').textContent = `${x.name}${x.unit ? ` (${x.unit})` : ''}`;
+  r.querySelector('.p').value = x.price || '';
+  r.querySelector('button').onclick = () => { r.remove(); total() };
+  $('nkRows').append(r); $('nkFind').value = ''; $('nkOst').textContent = ''; total();
+};
+$('nkRows').oninput = total;
 const v = k => $('nk_' + k).value.trim();
 const pass = () => sessionStorage.getItem('mk') || prompt('Mật khẩu kết nối MISA') || '';
-async function send(type, body, mk) {
-  const r = await fetch('/api/misa-write?type=' + type, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-pass': mk }, body: JSON.stringify(body) });
+async function send(type, body, mk, method = 'POST') {
+  const r = await fetch('/api/misa-write?type=' + type, { method, headers: { 'Content-Type': 'application/json', 'x-pass': mk }, body: JSON.stringify(body) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok || j.success === false || (j.results || []).some(x => x.success === false)) throw Error(j.error || JSON.stringify(j.results || j));
   return j;
@@ -1119,7 +1152,7 @@ const bar = document.createElement('button'); bar.id = 'nkLast'; bar.type = 'but
 $('mpBody').prepend(bar); let last = null;
 function openOrder(c, title) {
   kh = c;
-  SP.forEach((_, i) => { $('nkQ' + i).value = 0; $('nkP' + i).value = '' }); $('nkOst').textContent = '';
+  clearItems(); $('nkOst').textContent = '';
   $('nkCard').textContent = `${title}: ${c.name} (${c.code})\nĐiện thoại: ${c.phone || 'chưa có'}\nĐịa chỉ: ${c.addr || 'chưa có'}`;
   $('nkName').textContent = c.name; $('nkAva').textContent = c.name.charAt(0).toUpperCase() || '+';
   $('nkSid').textContent = c.code; $('nkSdt').textContent = c.phone || '-'; $('nkSbk').textContent = c.bk || '-';
@@ -1132,7 +1165,7 @@ let timer;
 const toast = t => { $('nkToast').textContent = t; $('nkToast').hidden = false; clearTimeout(timer); timer = setTimeout(() => $('nkToast').hidden = true, 4000) };
 $('nkNew').onclick = () => {
   F.forEach(([k]) => { if (k !== 'gt') $('nk_' + k).value = '' });
-  SP.forEach((_, i) => $('nkQ' + i).value = 0, 0);
+  clearItems();
   side(); $('nkOst').textContent = ''; $('nkCard').hidden = $('nkAct').hidden = true; $('nkForm').hidden = false;
 };
 $('nkSave').onclick = async () => {
@@ -1170,8 +1203,8 @@ $('nkSave').onclick = async () => {
 $('nkFill').onclick = () => { const i = MM.findIndex(m => m.id === kh.code); i < 0 ? $('nkOst').textContent = 'Không thấy khách trong danh sách, hãy tải lại.' : ($('nk').close(), mChon(i)) };
 $('nkOrder').onclick = async () => {
   const st = $('nkOst'), b = $('nkOrder');
-  const items = SP.map(([c,n,u],i) => ({ product_code: c, description: n, unit: u, amount: +$('nkQ'+i).value, price: +$('nkP'+i).value })).filter(x => x.amount > 0);
-  if (!items.length || items.some(x => !(x.price > 0))) return st.textContent = 'Nhập số lượng và đơn giá.';
+  const items = [...$('nkRows').children].map(r => { const x = SP.find(x => x.code === r.dataset.code); return { product_code: x.code, description: x.name, unit: x.unit, amount: +r.querySelector('.q').value, price: +r.querySelector('.p').value } });
+  if (!items.length || items.some(x => !(x.price > 0 && x.amount > 0))) return st.textContent = 'Thêm hàng hóa, nhập số lượng và đơn giá lớn hơn 0.';
   items.forEach(x => x.to_currency = x.total = x.amount * x.price);
   const sum = items.reduce((s,x) => s + x.total, 0), now = new Date().toISOString(), no = 'DH-WEB-' + Date.now();
   if (!confirm(`Tạo đơn ${sum.toLocaleString('vi-VN')} đ cho ${kh.name}?`)) return;
@@ -1192,5 +1225,54 @@ const fillCode = () => {
   $('nk_id').value = auto = code(max + 1); side();
 };
 ['nkOpen', 'nkNew'].forEach(id => $(id).addEventListener('click', fillCode));
+/* Sửa khách hàng: chỉ gửi những ô đã đổi */
+let edit = null;
+const EK = ['ten','dt','dc','mst','bm','cd','hn','bk','ty','sau','truoc','tk1','tk2','tk3','tk4','tk5','tk6'];
+const norm = x => String(x ?? '').replace(/\r\n/g, '\n').trim();
+$('nkL').insertAdjacentHTML('beforeend', '<label id="nkBm" hidden>Năm sinh, chiều cao, cân nặng<textarea id="nk_bm" rows="2"></textarea></label>');
+$('mmOrder').insertAdjacentHTML('beforebegin', '<button id="mmEdit" type="button">Sửa thông tin</button>');
+function setMode(on) {
+  ['gt','ns','cao','nang'].forEach(k => $('nk_' + k).closest('label').hidden = on);
+  $('nkBm').hidden = !on; $('nk_id').readOnly = on; $('nkSt').textContent = '';
+  $('nk').querySelector('h2').textContent = on ? 'Sửa thông tin khách hàng' : 'Thêm khách hàng mới';
+  $('nkSave').textContent = on ? 'Lưu thay đổi' : 'Lưu lên MISA';
+}
+$('mmEdit').onclick = () => {
+  const m = MM[mmCur], r = MR[m.i]; mClose(); $('nkNew').onclick(); setMode(true);
+  $('nk_id').value = m.id;
+  const start = {};
+  EK.forEach(k => { const key = mCur(k); $('nk_' + k).value = k === 'dc' ? (m.dc || '') : key ? mGv(r, key) : ''; start[k] = v(k) });
+  edit = { m, r, start }; side(); $('nk').showModal();
+};
+$('nk').addEventListener('close', () => { if (!edit) return; edit = null; $('nk_bm').value = ''; setMode(false); $('nkNew').onclick() });
+const create = $('nkSave').onclick;
+$('nkSave').onclick = async () => {
+  if (!edit) return create();
+  const st = $('nkSt'), b = $('nkSave'), { m, r, start } = edit, changed = EK.filter(k => norm(v(k)) !== norm(start[k]));
+  if (!changed.length) return st.textContent = 'Chưa có ô nào thay đổi.';
+  if (!v('ten') || !v('dt')) return st.textContent = 'Họ tên và điện thoại không được để trống.';
+  const o = {}, miss = [];
+  changed.forEach(k => {
+    if (k === 'dc') { o.shipping_address = v(k); if (!norm(r.office_email).includes('@')) o.office_email = v(k) && 'ĐỊA CHỈ SHIP: ' + v(k); return }
+    const key = mCur(k); key ? o[key] = v(k) : miss.push($('nk_' + k).closest('label').firstChild.textContent);
+  });
+  if (miss.length) return st.textContent = 'Chưa biết trường MISA cho: ' + miss.join(', ') + '.';
+  if (!confirm(`Lưu ${changed.length} thay đổi cho ${v('ten')} (${m.id})?`)) return;
+  b.disabled = true; st.textContent = 'Đang lưu…';
+  try {
+    const mk = pass(), now = (await mGetCode(m.id, mk)).rec;
+    if (!now?.id) throw Error('Không đọc được khách này trên MISA.');
+    if (Object.keys(o).some(k => norm(now[k]) !== norm(r[k]))) throw Error('Hồ sơ đã được sửa trên MISA sau lần tải. Hãy tải lại rồi sửa.');
+    await send('customer', [{ id: now.id, form_layout: now.form_layout || 'Mẫu tiêu chuẩn', ...o }], mk, 'PUT');
+    const rec = (await mGetCode(m.id, mk)).rec || {};
+    const bad = Object.keys(o).filter(k => norm(rec[k]) !== norm(o[k]));
+    Object.keys(o).forEach(k => delete r[k]); Object.assign(r, mStrip(rec));
+    mKeys(); mRebuild(); mBuildMap(); mApply();
+    if (bad.length) throw Error('MISA trả về khác ở: ' + bad.join(', ') + '. Hãy kiểm tra trên MISA.');
+    changed.forEach(k => edit.start[k] = v(k));
+    st.textContent = ''; toast('✓ Đã cập nhật ' + v('ten'));
+  } catch (e) { st.textContent = 'Lỗi: ' + e.message }
+  b.disabled = false;
+};
 })();
 </script>

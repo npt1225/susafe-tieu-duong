@@ -31,19 +31,20 @@ async function layToken() {
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   try {
-    if (req.method !== 'POST') return res.status(405).json({ error: 'Chỉ nhận POST.' });
     if (!process.env.APP_PASSWORD) return res.status(500).json({ error: 'Chưa đặt biến APP_PASSWORD trên Vercel.' });
     if (req.headers['x-pass'] !== process.env.APP_PASSWORD) return res.status(401).json({ error: 'Sai mật khẩu.' });
 
-    const path = PATHS[req.query.type];
-    if (!path || !Array.isArray(req.body) || req.body.length !== 1) return res.status(400).json({ error: 'Dữ liệu không hợp lệ.' });
+    // GET ?type=products&page=1  -> danh sách hàng hóa kèm giá
+    const list = req.method === 'GET' && req.query.type === 'products';
+    const path = list ? 'Products' : PATHS[req.query.type];
+    if (!list && (!(req.method === 'POST' || (req.method === 'PUT' && req.query.type === 'customer' && req.body?.[0]?.id)) || !path || !Array.isArray(req.body) || req.body.length !== 1)) return res.status(400).json({ error: 'Dữ liệu không hợp lệ.' });
 
     const token = await layToken();
-    const r = await fetch(`${BASE}/${path}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token, 'api-key': process.env.MISA_API_KEY },
-      body: JSON.stringify(req.body),
-    });
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const auth = { Authorization: 'Bearer ' + token, 'api-key': process.env.MISA_API_KEY };
+    const r = list
+      ? await fetch(`${BASE}/${path}?page=${page}&pageSize=100&orderBy=modified_date&isDescending=true`, { headers: auth })
+      : await fetch(`${BASE}/${path}`, { method: req.method, headers: { 'Content-Type': 'application/json', ...auth }, body: JSON.stringify(req.body) });
     const text = await r.text();
     let data; try { data = JSON.parse(text); } catch { data = { success: false, error: text.slice(0, 500) }; }
     if (!r.ok) {
