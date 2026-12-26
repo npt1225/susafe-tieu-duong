@@ -862,11 +862,13 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         const tk = new Set([...MF.filter(x => x[0] !== 'tt').flatMap(x => x[2]), ...Object.values(MG)]); for (const k of MK) { if (ex.test(k) || tk.has(k)) continue; const cov = MC[k] / (MR.length || 1), avg = ML[k] / MC[k], sc = cov >= .05 && avg >= 15 ? cov * avg : 0; if (sc > bs) { bs = sc; best = k } }
         return best || c
     };
-    const mCur = f => (f in mpMap && (mpMap[f] === '' || MC[mpMap[f]])) ? mpMap[f] : mGuess(f);
+    /* Trường cố định theo hồ sơ MISA của phòng khám */
+const FIX = { id: 'account_number', ten: 'account_name', dt: 'office_tel', mst: 'tax_code', bm: 'custom_field13', ty: 'custom_field14', sau: 'custom_field15', cd: 'custom_field17', hn: 'custom_field18', bk: 'custom_field20', tk1: 'custom_field23', tk2: 'custom_field24' };
+const mCur = f => FIX[f] ? FIX[f] : (f in mpMap && (mpMap[f] === '' || MC[mpMap[f]])) ? mpMap[f] : mGuess(f);
     function mRebuild() {
         const c = {}; MF.forEach(x => c[x[0]] = mCur(x[0]));
         MM = MR.map((r, i) => {
-            const m = { i, id: mGv(r, c.id), ten: mGv(r, c.ten), dt: mGv(r, c.dt), em: mGv(r, c.em), dc: mGv(r, c.dc) || mGv(r, 'shipping_address') || mGv(r, 'billing_address'), tt: mGv(r, c.tt), tx: mGv(r, c.tx), tay: mGv(r, c.ty), hn: mGv(r, c.hn), cd: mGv(r, c.cd), bk: mGv(r, c.bk), ns: (mGv(r, c.ns).match(/(19|20)\d{2}/) || [''])[0] }, b = mParseBM(mGv(r, c.bm)); if ([c.hn, c.cd, c.bk, c.ty].includes(c.tt)) m.tt = ''; m.ns = b.ns || m.ns; m.cao = b.cao; m.nang = b.nang; m.nangcu = b.nangcu; m.tuoi = b.tuoi || (m.ns ? new Date().getFullYear() - m.ns : ''); m.tc = [m.tuoi ? m.tuoi + ' tuổi' : '', m.cao ? m.cao + ' cm' : '', m.nang ? m.nang + ' kg' : ''].filter(Boolean).join(' · ');
+            const m = { i, id: mGv(r, c.id), ten: mGv(r, c.ten), dt: mGv(r, c.dt), em: mGv(r, c.em), dc: mGv(r, c.dc) || mGv(r, 'shipping_address') || mGv(r, 'billing_address') || (mGv(r, 'office_email').includes('@') ? '' : mGv(r, 'office_email').replace(/^ĐỊA CHỈ SHIP:\s*/i, '')), tt: mGv(r, c.tt), tx: mGv(r, c.tx), tay: mGv(r, c.ty), hn: mGv(r, c.hn), cd: mGv(r, c.cd), bk: mGv(r, c.bk), ns: (mGv(r, c.ns).match(/(19|20)\d{2}/) || [''])[0] }, b = mParseBM(mGv(r, c.bm)); if ([c.hn, c.cd, c.bk, c.ty].includes(c.tt)) m.tt = ''; m.ns = b.ns || m.ns; m.cao = b.cao; m.nang = b.nang; m.nangcu = b.nangcu; m.tuoi = b.tuoi || (m.ns ? new Date().getFullYear() - m.ns : ''); m.tc = [m.tuoi ? m.tuoi + ' tuổi' : '', m.cao ? m.cao + ' cm' : '', m.nang ? m.nang + ' kg' : ''].filter(Boolean).join(' · ');
             m.q = mNb([m.ten, m.id, m.dt.replace(/[^\d]/g, ''), m.dt, m.em, mGv(r, 'id'), mGv(r, 'account_id'), mGv(r, 'account_number')].join(' '));
             return m
         })
@@ -1140,7 +1142,8 @@ $('nkSave').onclick = async () => {
   if (!MR.length) return st.textContent = 'Bấm “Tải từ MISA” trước để biết đúng tên trường.';
   const o = { account_number: v('id') }, miss = [];
   const put = (f, val) => { if (!val) return; const k = mCur(f); k ? o[k] = val : miss.push(F.find(x => x[0] === f)?.[1] || f) };
-  F.map(x => x[0]).filter(k => !['id','gt','ns','cao','nang'].includes(k)).forEach(f => put(f, v(f)));
+  F.map(x => x[0]).filter(k => !['id','dc','gt','ns','cao','nang'].includes(k)).forEach(f => put(f, v(f)));
+  if (v('dc')) { o.shipping_address = v('dc'); o.office_email = 'ĐỊA CHỈ SHIP: ' + v('dc') }
   if (v('ns') || v('cao') || v('nang')) o.custom_field13 = [v('gt'), v('ns'), v('cao') && `CC: ${v('cao')} cm`, v('nang') && `CN: ${v('nang')}KG`].filter(Boolean).join(', ');
   if (miss.length) return st.textContent = 'Chưa chọn trường MISA cho: ' + miss.join(', ') + '. Chọn ở “Cấu hình trường dữ liệu MISA” rồi lưu lại.';
   b.disabled = true; st.textContent = 'Đang lưu…';
