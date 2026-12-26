@@ -719,6 +719,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     function add(h, b, rows) {
         const d = document.createElement('section'); d.className = 'sec' + (h.startsWith('Khi nào') ? ' alert' : ''); d.innerHTML = '<span class="tool"><button title="Đưa lên">↑</button><button title="Xóa mục">✕</button></span><h3 contenteditable></h3><div contenteditable></div>';
         d.querySelector('h3').textContent = h; const c = d.querySelector('div'); c.textContent = b;
+            const dam = b.split('NÊN ĂN NHIỀU RAU MÁ, ĐẬU XANH,'); if (dam.length === 2) { const e = document.createElement('b'); e.textContent = 'NÊN ĂN NHIỀU RAU MÁ, ĐẬU XANH,'; c.replaceChildren(dam[0], e, dam[1]) }
         if (rows) { const t = document.createElement('table'); rows.forEach((r, i) => { const tr = t.insertRow(); r.forEach(x => { const e = document.createElement(i ? 'td' : 'th'); e.textContent = x; tr.append(e) }) }); c.before(t); t.contentEditable = true; suaDong(t) }
         const [u, x] = d.querySelectorAll('button'); u.onclick = () => { d.previousElementSibling?.before(d); touch() }; x.onclick = () => { d.remove(); touch() }; $('secs').append(d)
     }
@@ -757,7 +758,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         const child = check(), su = $('su').checked, k = $('lich').value, v = i => $(i).value.trim(); edited = false; $('tao').hidden = true; unok(); $('secs').innerHTML = '';
         ready = !!v('ten') && !(su && (child || !k));
         const nam = namTD();
-        $('info').textContent = [`Họ tên: ${v('ten').toUpperCase() || '................'}`, v('ma') && 'Mã khách hàng: ' + v('ma'), 'Điện thoại: ' + v('dt'), v('dc') && 'Địa chỉ: ' + v('dc'), [v('ns') && 'Năm sinh: ' + v('ns'), v('cao') && 'Cao: ' + v('cao') + ' cm', v('nang') && 'Nặng: ' + v('nang') + ' kg' + (v('nangcu') ? ' (trước kia ' + v('nangcu') + ' kg)' : '')].filter(Boolean).join('    '), nam && 'Bị tiểu đường: ' + nam].filter(Boolean).join('\n');
+        $('info').textContent = [`Họ tên: ${v('ten').toUpperCase() || '................'}`, v('ma') && 'Mã khách hàng: ' + v('ma'), 'Điện thoại: ' + v('dt'), v('dc') && 'Địa chỉ: ' + v('dc'), [v('ns') && 'Năm sinh: ' + v('ns'), v('cao') && 'Cao: ' + v('cao') + ' cm', v('nang') && 'Nặng: ' + v('nang') + ' kg' + (v('nangcu') ? ' (trước kia ' + v('nangcu') + ' kg)' : '')].filter(Boolean).join('    ')].filter(Boolean).join('\n');
         let n = 0; const item = (h, b, r) => add(++n + '. ' + h, b, r);
         const cd = [nam && !v('cd').includes(nam) && 'Bị tiểu đường: ' + nam, v('cd')].filter(Boolean).join('\n'); if (cd) add('Chẩn đoán', cd);
         for (const [i, h] of [['hn', 'Tình trạng bệnh hiện nay'], ['bk', 'Các bệnh lý khác kèm theo, mức độ'], ['tay', 'Các thuốc đang dùng trước đây và hiện nay'], ['tt', 'Tình trạng ghi nhận']]) if (v(i)) add(h, v(i));
@@ -775,10 +776,10 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         if (v('xoang')) item('Thuốc nhỏ xoang mũi', `Mỗi ngày ${v('xoang')}, mỗi bên 1 giọt. Rửa mũi bằng nước muối, chờ 30 phút cho khô rồi nhỏ, hít mạnh. Sau 15 phút khạc nhổ chất nhớt. Cố gắng nấu lá xông xông mũi, trùm đầu xông hít mạnh tinh dầu nóng từ nồi lá (chỉ trùm đầu).`);
         item('Thuốc tây', 'Tiếp tục uống đúng toa bác sĩ. Sẽ điều chỉnh liều thuốc khi đường giảm');
         add('Khi nào cần đi khám ngay', 'Run, vã mồ hôi, đói cồn cào, lơ mơ (nghi hạ đường huyết): đo đường ngay; nếu dưới 70 mg/dL (3,9 mmol/L) và còn tỉnh, uống nước đường rồi đo lại sau 15 phút.\nLơ mơ nặng, ngất, đau ngực, khó thở, yếu liệt, nói khó: gọi 115.');
-        add('Lưu ý ăn uống', 'Kiêng rau muống, mè đen, đậu đen, cà phê, bia rượu, chất kích thích.\nHạn chế đồ lên men, ủ chua (dưa muối, cà muối, kim chi, mắm tôm, chao), món quá chua, cay, dầu mỡ, khó tiêu.\nNên ăn NHIỀU rau má, đậu xanh, lá mơ lông, khổ qua, bắp chuối, rau xanh; ưu tiên hấp, luộc. Không ăn hoặc uống quá no.\nĐi cầu lỏng: hãm gừng tươi với nước sôi uống khoảng 1 tuần sẽ ổn. Táo bón: thêm rau lang, khoai lang, chuối tiêu, rau xanh');
+        add('Lưu ý ăn uống', 'Kiêng rau muống, mè đen, đậu đen, cà phê, bia rượu, chất kích thích.\nHạn chế đồ lên men, ủ chua (dưa muối, cà muối, kim chi, mắm tôm, chao), món quá chua, cay, dầu mỡ, khó tiêu.\nNÊN ĂN NHIỀU RAU MÁ, ĐẬU XANH, lá mơ lông, khổ qua, bắp chuối, rau xanh; ưu tiên hấp, luộc. Không ăn hoặc uống quá no.\nĐi cầu lỏng: hãm gừng tươi với nước sôi uống khoảng 1 tuần sẽ ổn. Táo bón: thêm rau lang, khoai lang, chuối tiêu, rau xanh');
         add('Sinh hoạt và theo dõi', `Ngủ trước 9 giờ tối, dậy sau 4 giờ sáng. Tập nhẹ, phơi nắng, giữ tinh thần thong thả.\nGhi đường huyết, huyết áp vào sổ. Xét nghiệm chức năng gan thận mỗi ${v('xn')} tháng.`);
         add('Tiên liệu', 'Huyết áp có thể tăng nhẹ trong vài liều đầu tiên, đường huyết dao động tăng trong 2-3 tuần đầu tiên sau đó tự hạ xuống, đau nhức uể oải vài ngày đầu.');
-        add('Liên hệ', 'Thầy Đạo 0983 969 596 hoặc CSKH 097 229 0 229.')
+        add('Liên hệ', 'Thầy Đạo 0983 969 596 hoặc CSKH 097 229 0 229. (liên hệ qua zalo)')
     };
     function load(o) { for (const i of ['ten', 'ma', 'ns', 'cao', 'nang', 'nangcu', 'dt', 'dc', 'cd', 'hn', 'bk', 'tt', 'tay']) $(i).value = o[i] || ''; $('lich').value = o.lich || ''; $('bt').value = o.bt || 0; $('xoang').value = o.xoang || ''; $('do').value = 2; $('xn').value = 3; auto(); render() }
     const keep = () => !edited || confirm('Bạn đã sửa tay trên bản hướng dẫn. Bỏ các chỗ sửa?');
@@ -1028,7 +1029,7 @@ const mCur = f => FIX[f] ? FIX[f] : (f in mpMap && (mpMap[f] === '' || MC[mpMap[
     const R = (t, o) => `<w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/>${o.b ? '<w:b/><w:bCs/>' : ''}${o.color ? `<w:color w:val="${o.color}"/>` : ''}<w:sz w:val="${o.sz || 26}"/><w:szCs w:val="${o.sz || 26}"/><w:lang w:val="vi-VN"/></w:rPr><w:t xml:space="preserve">${esc(t)}</w:t></w:r>`;
     const vien = (canh, c, sz, space) => `<w:${canh} w:val="single" w:sz="${sz}" w:space="${space}" w:color="${c}"/>`;
     const nen = c => `<w:shd w:val="clear" w:color="auto" w:fill="${c}"/>`;
-    const P = (t, o = {}) => t.split('\n').map(l => `<w:p><w:pPr>${o.keep ? '<w:keepNext/>' : ''}${o.bdr ? `<w:pBdr>${o.bdr}</w:pBdr>` : ''}${o.fill ? nen(o.fill) : ''}<w:spacing w:before="${o.before || 0}" w:after="${o.after ?? 40}" w:line="${o.line || 250}" w:lineRule="auto"/>${o.bdr ? '<w:ind w:left="170" w:right="113"/>' : ''}${o.c ? '<w:jc w:val="center"/>' : ''}</w:pPr>${R(l, o)}</w:p>`).join('');
+    const P = (t, o = {}) => t.split('\n').map(l => `<w:p><w:pPr>${o.keep ? '<w:keepNext/>' : ''}${o.bdr ? `<w:pBdr>${o.bdr}</w:pBdr>` : ''}${o.fill ? nen(o.fill) : ''}<w:spacing w:before="${o.before || 0}" w:after="${o.after ?? 40}" w:line="${o.line || 250}" w:lineRule="auto"/>${o.bdr ? '<w:ind w:left="170" w:right="113"/>' : ''}${o.c ? '<w:jc w:val="center"/>' : ''}</w:pPr>${l.split(/(NÊN ĂN NHIỀU RAU MÁ, ĐẬU XANH,)/).filter(Boolean).map(x => R(x, x === 'NÊN ĂN NHIỀU RAU MÁ, ĐẬU XANH,' ? { ...o, b: 1 } : o)).join('')}</w:p>`).join('');
     const T = t => t ? '<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>' + ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(e => vien(e, '8FB0A5', 6, 0)).join('') + '</w:tblBorders></w:tblPr><w:tblGrid><w:gridCol w:w="3400"/><w:gridCol w:w="3300"/><w:gridCol w:w="3300"/></w:tblGrid>' + [...t.rows].map((r, i) => `<w:tr><w:trPr><w:cantSplit/>${i ? '' : '<w:tblHeader/>'}</w:trPr>` + [...r.cells].map(c => `<w:tc><w:tcPr>${i ? '' : nen('E5F1EC')}<w:vAlign w:val="center"/></w:tcPr>` + P(c.innerText.trim(), { b: !i, c: 1, before: 40, after: 40 }) + '</w:tc>').join('') + '</w:tr>').join('') + '</w:tbl>' : '';
     $('docx').onclick = async () => {
         const dau = document.querySelector('#paper header'), dong = $('info').innerText.split('\n').filter(x => x.trim());
@@ -1111,13 +1112,17 @@ let loading;
 function loadSP() {
   return loading ||= (async () => {
     const mk = pass(), all = new Map(); $('nkOst').textContent = 'Đang tải hàng hóa…';
-    for (let p = 1; p <= 30; p++) {
+    let raw = '';
+    for (let p = 0; p <= 30; p++) {
       const r = await fetch('/api/misa-write?type=products&page=' + p, { headers: { 'x-pass': mk } }), j = await r.json().catch(() => ({}));
-      if (!r.ok || j.success === false) throw Error(j.error || JSON.stringify(j).slice(0, 200));
-      const d = typeof j.data === 'string' ? JSON.parse(j.data) : j.data || [], before = all.size;
-      d.forEach(x => x.product_code && all.set(x.product_code, { code: x.product_code, name: x.product_name || x.product_code, unit: x.usage_unit || x.unit || '', price: +(x.unit_price ?? x.sale_price ?? x.price ?? 0) }));
-      if (d.length < 100 || all.size === before) break;
+      if (!r.ok || j.success === false) { if (p === 0 && r.status !== 401) { raw = JSON.stringify(j); continue } throw Error(j.error || JSON.stringify(j).slice(0, 300)) }
+      let d = j.data ?? j; if (typeof d === 'string') { try { d = JSON.parse(d) } catch { } }
+      d = dsMang(d) || []; if (!d.length) raw = JSON.stringify(j);
+      const before = all.size;
+      d.forEach(x => { const code = x.product_code || x.code || x.ProductCode; if (code) all.set(code, { code, name: x.product_name || x.name || x.ProductName || code, unit: x.usage_unit || x.unit || '', price: +(x.unit_price ?? x.sale_price ?? x.price ?? 0) }); else raw = JSON.stringify(x) });
+      if (p > 0 && (d.length < 100 || all.size === before)) break;
     }
+    if (!all.size) throw Error('MISA không trả về hàng hóa nào. Phản hồi: ' + raw.slice(0, 400));
     sessionStorage.setItem('mk', mk);
     SP = [...all.values()];
     $('nkDs').replaceChildren(...SP.map(x => new Option(money(x.price), `${x.code} - ${x.name}`)));

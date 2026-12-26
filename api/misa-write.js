@@ -40,7 +40,8 @@ module.exports = async (req, res) => {
     if (!list && (!(req.method === 'POST' || (req.method === 'PUT' && req.query.type === 'customer' && req.body?.[0]?.id)) || !path || !Array.isArray(req.body) || req.body.length !== 1)) return res.status(400).json({ error: 'Dữ liệu không hợp lệ.' });
 
     const token = await layToken();
-    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const n = parseInt(req.query.page, 10);
+    const page = n >= 0 ? n : 1; // cho phép page=0
     const auth = { Authorization: 'Bearer ' + token, 'api-key': process.env.MISA_API_KEY };
     const r = list
       ? await fetch(`${BASE}/${path}?page=${page}&pageSize=100&orderBy=modified_date&isDescending=true`, { headers: auth })
