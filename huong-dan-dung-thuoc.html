@@ -1104,10 +1104,24 @@ const side = () => { const t = v('ten'); $('nkName').textContent = t || 'Khách 
 $('nkForm').oninput = side;
 /* Hàng hóa và giá lấy từ MISA */
 let SP = [];
-$('nkItems').innerHTML = '<input id="nkFind" list="nkDs" placeholder="Gõ tên hoặc mã hàng rồi chọn" autocomplete="off" style="width:min(520px,100%);padding:8px"><datalist id="nkDs"></datalist> <button type="button" id="nkAdd">Thêm vào đơn</button><div id="nkRows"></div><b id="nkSum"></b>';
+$('nkItems').innerHTML = '<input id="nkFind" type="search" placeholder="Tìm theo tên hoặc mã hàng…" autocomplete="off" style="width:min(720px,100%);box-sizing:border-box;padding:9px"><div id="nkRows" style="max-height:46vh;overflow:auto;max-width:720px;border:1px solid #d9dbe1;border-radius:8px;margin:8px 0"></div><b id="nkSum" style="display:block;font-size:17px;margin-bottom:6px"></b>';
 const money = n => n.toLocaleString('vi-VN') + ' đ';
-const total = () => $('nkSum').textContent = 'Tổng: ' + money([...$('nkRows').children].reduce((a, r) => a + r.querySelector('.q').value * r.querySelector('.p').value, 0));
-const clearItems = () => { $('nkRows').innerHTML = ''; $('nkFind').value = ''; total() };
+const total = () => { const c = [...$('nkRows').children].filter(r => r.querySelector('.q').value > 0); $('nkSum').textContent = `Đã chọn ${c.length} món, tổng: ` + money(c.reduce((a, r) => a + r.querySelector('.q').value * r.querySelector('.p').value, 0)) };
+const find = () => { const q = mNb($('nkFind').value); [...$('nkRows').children].forEach(r => r.hidden = !mNb(r.dataset.text).includes(q)) };
+const paint = r => r.style.background = r.querySelector('.q').value > 0 ? '#eef1ff' : '';
+function render() {
+  $('nkRows').replaceChildren(...SP.map(x => {
+    const r = document.createElement('div'); r.dataset.code = x.code; r.dataset.text = x.code + ' ' + x.name;
+    r.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid #eceef2';
+    r.innerHTML = '<div style="flex:1 1 220px"><b></b><small style="display:block;color:#737884"></small></div><input class="p" type="number" min="0" aria-label="Đơn giá" style="width:110px;padding:6px"><span><button type="button" data-d="-1">−</button><input class="q" type="number" min="0" value="0" aria-label="Số lượng" style="width:60px;padding:6px;text-align:center;margin-right:6px"><button type="button" data-d="1">+</button></span>';
+    r.querySelector('b').textContent = x.name; r.querySelector('small').textContent = x.code + (x.unit ? ' · ' + x.unit : '');
+    r.querySelector('.p').value = x.price || '';
+    r.querySelectorAll('button').forEach(b => b.onclick = () => { const q = r.querySelector('.q'); q.value = Math.max(0, +q.value + +b.dataset.d); paint(r); total() });
+    return r;
+  }));
+  find(); total();
+}
+const clearItems = () => { $('nkFind').value = ''; render() };
 let loading;
 function loadSP() {
   return loading ||= (async () => {
@@ -1125,23 +1139,14 @@ function loadSP() {
     if (!all.size) throw Error('MISA không trả về hàng hóa nào. Phản hồi: ' + raw.slice(0, 400));
     sessionStorage.setItem('mk', mk);
     SP = [...all.values()];
-    $('nkDs').replaceChildren(...SP.map(x => new Option(money(x.price), `${x.code} - ${x.name}`)));
+    render();
     $('nkOst').textContent = `Đã tải ${SP.length} hàng hóa.`;
   })().catch(e => { loading = null; $('nkOst').textContent = 'Không tải được hàng hóa: ' + e.message });
 }
-$('nkFind').onfocus = loadSP;
-$('nkAdd').onclick = () => {
-  const x = SP.find(x => `${x.code} - ${x.name}` === $('nkFind').value);
-  if (!x) return $('nkOst').textContent = 'Chọn một hàng hóa trong danh sách gợi ý.';
-  if ([...$('nkRows').children].some(r => r.dataset.code === x.code)) return $('nkOst').textContent = 'Hàng này đã có, hãy sửa số lượng.';
-  const r = document.createElement('div'); r.className = 'g'; r.dataset.code = x.code;
-  r.innerHTML = '<b></b><label>Số lượng<input class="q" type="number" min="1" value="1"></label><label>Đơn giá (đ)<input class="p" type="number" min="0"></label><button type="button">Bỏ</button>';
-  r.querySelector('b').textContent = `${x.name}${x.unit ? ` (${x.unit})` : ''}`;
-  r.querySelector('.p').value = x.price || '';
-  r.querySelector('button').onclick = () => { r.remove(); total() };
-  $('nkRows').append(r); $('nkFind').value = ''; $('nkOst').textContent = ''; total();
-};
-$('nkRows').oninput = total;
+$('nkFind').oninput = find; $('nkFind').onfocus = loadSP;
+$('nkRows').oninput = e => { paint(e.target.closest('[data-code]')); total() };
+const need = () => { if ($('nk').open && !$('nkAct').hidden && !SP.length) loadSP() };
+[[$('nk'), 'open'], [$('nkAct'), 'hidden']].forEach(([el, a]) => new MutationObserver(need).observe(el, { attributes: true, attributeFilter: [a] }));
 const v = k => $('nk_' + k).value.trim();
 const pass = () => sessionStorage.getItem('mk') || prompt('Mật khẩu kết nối MISA') || '';
 async function send(type, body, mk, method = 'POST') {
@@ -1208,8 +1213,8 @@ $('nkSave').onclick = async () => {
 $('nkFill').onclick = () => { const i = MM.findIndex(m => m.id === kh.code); i < 0 ? $('nkOst').textContent = 'Không thấy khách trong danh sách, hãy tải lại.' : ($('nk').close(), mChon(i)) };
 $('nkOrder').onclick = async () => {
   const st = $('nkOst'), b = $('nkOrder');
-  const items = [...$('nkRows').children].map(r => { const x = SP.find(x => x.code === r.dataset.code); return { product_code: x.code, description: x.name, unit: x.unit, amount: +r.querySelector('.q').value, price: +r.querySelector('.p').value } });
-  if (!items.length || items.some(x => !(x.price > 0 && x.amount > 0))) return st.textContent = 'Thêm hàng hóa, nhập số lượng và đơn giá lớn hơn 0.';
+  const items = [...$('nkRows').children].map(r => { const x = SP.find(x => x.code === r.dataset.code); return { product_code: x.code, description: x.name, unit: x.unit, amount: +r.querySelector('.q').value, price: +r.querySelector('.p').value } }).filter(x => x.amount > 0);
+  if (!items.length || items.some(x => !(x.price > 0 && x.amount > 0))) return st.textContent = 'Chọn số lượng ít nhất một món, đơn giá phải lớn hơn 0.';
   items.forEach(x => x.to_currency = x.total = x.amount * x.price);
   const sum = items.reduce((s,x) => s + x.total, 0), now = new Date().toISOString(), no = 'DH-WEB-' + Date.now();
   if (!confirm(`Tạo đơn ${sum.toLocaleString('vi-VN')} đ cho ${kh.name}?`)) return;
