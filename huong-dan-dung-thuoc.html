@@ -1121,7 +1121,7 @@ const total = () => {
     sum += line;
     c.style.cssText = 'padding:8px 0;border-bottom:1px solid #eceef2';
     c.innerHTML = '<div style="display:flex;justify-content:space-between;gap:8px"><b></b><button type="button" data-x aria-label="Bỏ món">×</button></div><div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px"><button type="button" data-d="-1">−</button><input data-q type="number" min="0" aria-label="Số lượng" style="width:60px;padding:6px;text-align:center"><button type="button" data-d="1">+</button><span>×</span><input data-p type="number" min="0" aria-label="Đơn giá" style="width:105px;padding:6px"><b style="margin-left:auto"></b></div>';
-    const [name, money1] = c.querySelectorAll('b'); name.textContent = r.querySelector('b').textContent; money1.textContent = money(line);
+    const [name, money1] = c.querySelectorAll('b'); name.textContent = r.querySelector('b').textContent; money1.textContent = +price.value ? money(line) : 'Tặng (0 đ)';
     c.querySelector('[data-q]').value = q.value; c.querySelector('[data-p]').value = price.value;
     const set = (el, val) => { el.value = val; paint(r); total() };
     c.querySelector('[data-x]').onclick = () => set(q, 0);
@@ -1141,7 +1141,7 @@ function render() {
     r.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid #eceef2';
     r.innerHTML = '<div style="flex:1 1 220px"><b></b><small style="display:block;color:#737884"></small></div><input class="p" type="number" min="0" aria-label="Đơn giá" style="width:110px;padding:6px"><span><button type="button" data-d="-1">−</button><input class="q" type="number" min="0" value="0" aria-label="Số lượng" style="width:60px;padding:6px;text-align:center;margin-right:6px"><button type="button" data-d="1">+</button></span>';
     r.querySelector('b').textContent = x.name; r.querySelector('small').textContent = x.code + (x.unit ? ' · ' + x.unit : '');
-    r.querySelector('.p').value = x.price || '';
+    r.querySelector('.p').value = x.price || 0;
     r.querySelectorAll('button').forEach(b => b.onclick = () => { const q = r.querySelector('.q'); q.value = Math.max(0, +q.value + +b.dataset.d); paint(r); total() });
     return r;
   }));
@@ -1240,10 +1240,11 @@ $('nkFill').onclick = () => { const i = MM.findIndex(m => m.id === kh.code); i <
 $('nkOrder').onclick = async () => {
   const st = $('nkOst'), b = $('nkOrder');
   const items = [...$('nkRows').children].map(r => { const x = SP.find(x => x.code === r.dataset.code); return { product_code: x.code, description: x.name, unit: x.unit, amount: +r.querySelector('.q').value, price: +r.querySelector('.p').value } }).filter(x => x.amount > 0);
-  if (!items.length || items.some(x => !(x.price > 0 && x.amount > 0))) return st.textContent = 'Chọn số lượng ít nhất một món, đơn giá phải lớn hơn 0.';
+  if (!items.length || items.some(x => !(x.price >= 0 && x.amount > 0))) return st.textContent = 'Chọn số lượng ít nhất một món, đơn giá không được âm.';
   items.forEach(x => x.to_currency = x.total = x.amount * x.price);
   const sum = items.reduce((s,x) => s + x.total, 0), now = new Date().toISOString(), no = 'DH-WEB-' + Date.now();
-  if (!confirm(`Tạo đơn ${sum.toLocaleString('vi-VN')} đ cho ${kh.name}?`)) return;
+  const gifts = items.filter(x => !x.price).map(x => `${x.description} × ${x.amount}`);
+  if (!confirm(`Tạo đơn ${sum.toLocaleString('vi-VN')} đ cho ${kh.name}?` + (gifts.length ? `\n\nHàng tặng (0 đ): ${gifts.join(', ')}` : ''))) return;
   b.disabled = true; st.textContent = 'Đang tạo…';
   try {
     await send('order', [{ form_layout: 'Mẫu tiêu chuẩn', sale_order_no: no, sale_order_name: 'Đơn hàng ' + no, account_name: kh.name, phone: kh.phone, shipping_address: kh.addr, book_date: now, sale_order_date: now, sale_order_amount: sum, sale_order_amount_oc: sum, status: 'Chưa thực hiện', delivery_status: 'Chưa giao hàng', pay_status: 'Chưa thanh toán', revenue_status: 'Bản nháp', sale_order_product_mappings: items }], pass());
