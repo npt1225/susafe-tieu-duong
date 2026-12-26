@@ -28,6 +28,17 @@ async function layToken() {
   return token;
 }
 
+// Token hết hạn sớm (MISA trả 401) thì lấy token mới và gọi lại đúng một lần
+async function goiMisa(url, opt = {}) {
+  const goi = async () => fetch(url, {
+    ...opt,
+    headers: { ...opt.headers, Authorization: 'Bearer ' + (await layToken()), 'api-key': process.env.MISA_API_KEY },
+  });
+  let r = await goi();
+  if (r.status === 401) { cache = { token: '', exp: 0 }; r = await goi(); }
+  return r;
+}
+
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   try {
@@ -39,18 +50,16 @@ module.exports = async (req, res) => {
     const path = list ? (req.query.type === 'orders' ? 'SaleOrders' : 'Products') : PATHS[req.query.type];
     if (!list && (!(req.method === 'POST' || (req.method === 'PUT' && req.query.type === 'customer' && req.body?.[0]?.id)) || !path || !Array.isArray(req.body) || req.body.length !== 1)) return res.status(400).json({ error: 'Dữ liệu không hợp lệ.' });
 
-    const token = await layToken();
     const n = parseInt(req.query.page, 10);
     const page = n >= 0 ? n : 1; // cho phép page=0
-    const auth = { Authorization: 'Bearer ' + token, 'api-key': process.env.MISA_API_KEY };
     const r = list
-      ? await fetch(`${BASE}/${path}?page=${page}&pageSize=100&orderBy=modified_date&isDescending=true`, { headers: auth })
-      : await fetch(`${BASE}/${path}`, { method: req.method, headers: { 'Content-Type': 'application/json', ...auth }, body: JSON.stringify(req.body) });
+      ? await goiMisa(`${BASE}/${path}?page=${page}&pageSize=100&orderBy=modified_date&isDescending=true`)
+      : await goiMisa(`${BASE}/${path}`, { method: req.method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(req.body) });
     const text = await r.text();
     let data; try { data = JSON.parse(text); } catch { data = { success: false, error: text.slice(0, 500) }; }
     if (!r.ok) {
-      if (r.status === 401) cache = { token: '', exp: 0 };
-      return res.status(r.status).json({ error: 'MISA trả lỗi ' + r.status + ': ' + JSON.stringify(data).slice(0, 300) });
+      // 401 dành riêng cho sai mật khẩu, lỗi xác thực phía MISA trả 502
+      return res.status(r.status === 401 ? 502 : r.status).json({ error: 'MISA trả lỗi ' + r.status + ': ' + JSON.stringify(data).slice(0, 300) });
     }
     res.status(200).json(data);
   } catch (e) {

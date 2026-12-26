@@ -33,6 +33,17 @@ async function layToken() {
   return token;
 }
 
+// Token hết hạn sớm (MISA trả 401) thì lấy token mới và gọi lại đúng một lần
+async function goiMisa(url, opt = {}) {
+  const goi = async () => fetch(url, {
+    ...opt,
+    headers: { ...opt.headers, Authorization: 'Bearer ' + (await layToken()), 'api-key': process.env.MISA_API_KEY },
+  });
+  let r = await goi();
+  if (r.status === 401) { cache = { token: '', exp: 0 }; r = await goi(); }
+  return r;
+}
+
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   try {
@@ -41,21 +52,18 @@ module.exports = async (req, res) => {
 
     const page = Math.max(1, parseInt(req.query.page, 10) || 1);
     const pageSize = Math.min(100, Math.max(1, parseInt(req.query.pageSize, 10) || 100));
-    const token = await layToken();
 
     const code = req.query.code ? String(req.query.code).trim() : '';
     if (req.query.code !== undefined && !/^[\w.\-]{1,40}$/.test(code)) throw Object.assign(new Error('Mã khách hàng không hợp lệ.'), { code: 400 });
     const url = code
       ? `${BASE}/Customers/code?code=${encodeURIComponent(code)}`
       : `${BASE}/Customers?page=${page}&pageSize=${pageSize}&orderBy=modified_date&isDescending=${req.query.desc === '0' ? 'false' : 'true'}`;
-    const r = await fetch(url, {
-      headers: { Authorization: 'Bearer ' + token, 'api-key': process.env.MISA_API_KEY },
-    });
+    const r = await goiMisa(url);
     const text = await r.text();
     let data; try { data = JSON.parse(text); } catch { data = { raw: text.slice(0, 500) }; }
     if (!r.ok) {
-      if (r.status === 401) cache = { token: '', exp: 0 };
-      return res.status(r.status).json({ error: 'MISA trả lỗi ' + r.status + ': ' + JSON.stringify(data).slice(0, 300) });
+      // 401 dành riêng cho sai mật khẩu, lỗi xác thực phía MISA trả 502
+      return res.status(r.status === 401 ? 502 : r.status).json({ error: 'MISA trả lỗi ' + r.status + ': ' + JSON.stringify(data).slice(0, 300) });
     }
     res.status(200).json(data);
   } catch (e) {
