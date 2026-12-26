@@ -563,6 +563,7 @@
         <div class="head">
             <div><b>Khách hàng MISA</b><span id="mpCount" class="badge">Chưa tải</span></div>
             <div class="acts">
+                <button id="nkOpen" type="button" class="btn">+ Thêm khách hàng</button>
                 <button id="misa" type="button" class="btn">Tải từ MISA</button>
                 <button id="mpToggle" type="button" class="btn ghost" aria-expanded="true">Thu gọn</button>
             </div>
@@ -1048,4 +1049,119 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     };
 </script>
 
-</html>
+</html><style>
+#nk{width:97vw;max-width:1600px;height:94vh;max-height:94vh;padding:0;border:0;border-radius:10px;background:#f1f2f4;color:#1f2229;font:14px/1.45 Inter,system-ui,sans-serif;overflow:hidden}
+#nk[open]{display:flex;flex-direction:column}
+#nk::backdrop{background:#111a3380}
+#nk header{display:flex;align-items:center;gap:10px;padding:10px 20px;border-bottom:1px solid #d9dbe1}
+#nk header h2{margin:0 auto 0 0;font-size:20px}
+#nk button{font:600 14px system-ui;padding:8px 16px;margin:0 6px 0 0;border:1px solid #cdd0d8;border-radius:8px;background:#fff;color:#1f2229;cursor:pointer}
+#nk #nkSave,#nk #nkOrder,#nk #nkFill{background:#4262f0;border-color:#4262f0;color:#fff}
+#nk:has(#nkForm[hidden]) #nkSave{display:none}
+#nkBody{flex:1;display:grid;grid-template-columns:270px 1fr;gap:12px;padding:12px;min-height:0}
+#nk aside,#nk .main{background:#fff;border-radius:8px;overflow:auto;padding:20px;width:auto;min-width:0}
+#nkAva{width:58px;height:58px;border-radius:50%;background:#e8edff;color:#4262f0;display:grid;place-items:center;font-size:24px;font-weight:700}
+#nk aside p{margin:14px 0 0;white-space:pre-line;overflow-wrap:anywhere}#nk aside small{display:block;color:#737884}
+#nk h3{margin:0 0 14px;font-size:18px}
+#nk .cols2{display:grid;grid-template-columns:1fr 1fr;gap:0 56px;align-items:start}
+#nk .cols2 label{display:grid;grid-template-columns:180px 1fr;gap:12px;align-items:start;margin:0 0 6px;font-weight:400;color:#4b505c}
+#nk .cols2 :is(input,select,textarea){width:100%;box-sizing:border-box;margin:0;padding:8px 4px;border:0;border-bottom:1px solid #cfd2da;border-radius:0;background:transparent;color:#1f2229;font:14px/1.45 system-ui;resize:vertical}
+#nk .cols2 :is(input,select,textarea):focus{outline:0;border-bottom:2px solid #4262f0;background:#f6f8ff}
+#nkSt,#nkOst{display:block;color:#b42318;margin:6px 0}
+#nkCard{border-left:4px solid #4262f0;background:#f1f4ff;padding:14px 18px;margin-bottom:14px;white-space:pre-line;font-size:15px}
+#nk .g{display:grid;grid-template-columns:200px repeat(2,minmax(0,240px));gap:12px;align-items:end;margin:0 0 10px}
+#nk .g input{width:100%;box-sizing:border-box;padding:8px}
+#nkToast{position:fixed;top:20px;right:20px;background:#14532d;color:#fff;padding:12px 18px;border-radius:8px;z-index:5}
+#nkLast{margin:8px 0;padding:8px 14px;border:1px solid #4262f0;border-radius:8px;background:#f1f4ff;color:#1f2f8f;cursor:pointer;text-align:left;width:100%}
+@media(max-width:1000px){#nkBody{grid-template-columns:1fr;overflow:auto}#nk aside{display:none}#nk .main{overflow:visible}#nk .cols2,#nk .g{grid-template-columns:1fr}}
+@media(max-width:560px){#nk .cols2 label{grid-template-columns:1fr;gap:0}}
+@media print{#nk,#nkLast{display:none!important}}
+</style>
+<dialog id="nk" aria-label="Thêm khách hàng mới"><header><h2>Thêm khách hàng mới</h2><button type="button" id="nkSave">Lưu lên MISA</button><button type="button" id="nkX">Đóng</button></header>
+<div id="nkToast" role="status" hidden></div><div id="nkBody">
+<aside><div id="nkAva">+</div><p><b id="nkName">Khách hàng mới</b></p><p><small>Mã khách hàng</small><span id="nkSid">-</span></p><p><small>Điện thoại</small><span id="nkSdt">-</span></p><p><small>Bệnh lý kèm theo</small><span id="nkSbk">-</span></p></aside>
+<div class="main"><div id="nkForm"><h3>Thông tin chung</h3><span id="nkSt" role="status"></span><div class="cols2"><div id="nkL"></div><div id="nkR"></div></div></div>
+<div id="nkCard" hidden></div>
+<div id="nkAct" hidden>
+<button type="button" id="nkFill">Nạp vào phiếu hướng dẫn</button><button type="button" id="nkNew">Thêm khách khác</button>
+<h4>Tạo đơn hàng cho khách này</h4>
+<div id="nkItems"></div>
+<button type="button" id="nkOrder">Tạo đơn hàng</button><span id="nkOst" role="status"></span>
+</div></div></dialog>
+<script>
+(() => {
+const L = [['id','Mã khách hàng *'],['dt','Điện thoại *'],['gt','Giới tính'],['ns','Năm sinh'],['cao','Chiều cao (cm)'],['nang','Cân nặng (kg)'],['cd','Chẩn đoán',2],['hn','Tình trạng bệnh hiện nay',4],['bk','Bệnh lý khác kèm theo, mức độ',3],['ty','Thuốc đang dùng',3],['sau','Sau khi phát hiện bệnh',3],['truoc','Trước khi phát hiện bệnh',3]];
+const R = [['ten','Tên khách hàng *'],['dc','Địa chỉ giao hàng',2],['mst','Mã số thuế'],...[1,2,3,4,5,6].map(n => ['tk'+n,'Tái khám lần '+n,2])];
+const F = [...L, ...R];
+/* Trường chưa có trong phần cấu hình: thêm vào để chọn đúng trường MISA */
+[...F.filter(([k]) => /^(sau|truoc|mst|tk\d)$/.test(k))].forEach(([k,l]) => MF.push([k, l, k === 'mst' ? ['tax_code'] : []]));
+const field = ([k,l,rows]) => `<label>${l}${rows ? `<textarea id="nk_${k}" rows="${rows}"></textarea>` : k === 'gt' ? `<select id="nk_gt"><option>Nam</option><option>Nữ</option></select>` : `<input id="nk_${k}">`}</label>`;
+$('nkL').innerHTML = L.map(field).join(''); $('nkR').innerHTML = R.map(field).join('');
+const side = () => { const t = v('ten'); $('nkName').textContent = t || 'Khách hàng mới'; $('nkAva').textContent = t ? t[0].toUpperCase() : '+'; [['id','nkSid'],['dt','nkSdt'],['bk','nkSbk']].forEach(([k,e]) => $(e).textContent = v(k) || '-') };
+$('nkForm').oninput = side;
+/* Mã hàng lấy từ đơn DH0001841. Thêm sản phẩm khác vào đây. */
+const SP = [['HH000011','SUSAFE 300','Hộp'],['HH000006','GAN XANH','Gói']];
+$('nkItems').innerHTML = SP.map(([c,n,u],i) => `<div class="g"><b>${n} (${u})</b><label>Số lượng<input type="number" min="0" value="0" id="nkQ${i}"></label><label>Đơn giá (đ)<input type="number" min="0" id="nkP${i}"></label></div>`).join('');
+const v = k => $('nk_' + k).value.trim();
+const pass = () => sessionStorage.getItem('mk') || prompt('Mật khẩu kết nối MISA') || '';
+async function send(type, body, mk) {
+  const r = await fetch('/api/misa-write?type=' + type, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-pass': mk }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || j.success === false || (j.results || []).some(x => x.success === false)) throw Error(j.error || JSON.stringify(j.results || j));
+  return j;
+}
+let kh = null;
+$('nkOpen').onclick = () => $('nk').showModal();
+$('nkX').onclick = () => $('nk').close();
+const bar = document.createElement('button'); bar.id = 'nkLast'; bar.type = 'button'; bar.hidden = true;
+$('mpBody').prepend(bar); bar.onclick = $('nkOpen').onclick;
+let timer;
+const toast = t => { $('nkToast').textContent = t; $('nkToast').hidden = false; clearTimeout(timer); timer = setTimeout(() => $('nkToast').hidden = true, 4000) };
+$('nkNew').onclick = () => {
+  F.forEach(([k]) => { if (k !== 'gt') $('nk_' + k).value = '' });
+  SP.forEach((_, i) => $('nkQ' + i).value = 0, 0);
+  side(); $('nkOst').textContent = ''; $('nkCard').hidden = $('nkAct').hidden = true; $('nkForm').hidden = false;
+};
+$('nkSave').onclick = async () => {
+  const st = $('nkSt'), b = $('nkSave');
+  if (!v('id') || !v('ten') || !v('dt')) return st.textContent = 'Nhập mã khách hàng, họ tên và điện thoại.';
+  if (!/^[\w.\-]{1,40}$/.test(v('id'))) return st.textContent = 'Mã khách hàng chỉ gồm chữ không dấu, số, dấu chấm, gạch ngang (VD: KH0001700).';
+  if (!MR.length) return st.textContent = 'Bấm “Tải từ MISA” trước để biết đúng tên trường.';
+  const o = { account_number: v('id') }, miss = [];
+  const put = (f, val) => { if (!val) return; const k = mCur(f); k ? o[k] = val : miss.push(F.find(x => x[0] === f)?.[1] || f) };
+  F.map(x => x[0]).filter(k => !['id','gt','ns','cao','nang'].includes(k)).forEach(f => put(f, v(f)));
+  if (v('ns') || v('cao') || v('nang')) o.custom_field13 = [v('gt'), v('ns'), v('cao') && `CC: ${v('cao')} cm`, v('nang') && `CN: ${v('nang')}KG`].filter(Boolean).join(', ');
+  if (miss.length) return st.textContent = 'Chưa chọn trường MISA cho: ' + miss.join(', ') + '. Chọn ở “Cấu hình trường dữ liệu MISA” rồi lưu lại.';
+  b.disabled = true; st.textContent = 'Đang lưu…';
+  try {
+    const mk = pass();
+    let old = null; try { old = (await mGetCode(v('id'), mk)).rec } catch (e) { if (e.status !== 404) throw e }
+    if (old) throw Error('Mã này đã có trên MISA.');
+    await send('customer', [o], mk);
+    const rec = (await mGetCode(v('id'), mk)).rec;
+    if (!rec) throw Error('MISA đã nhận nhưng chưa đọc lại được. Đừng bấm lưu lần nữa, hãy kiểm tra trên MISA.');
+    mMerge([rec]); kh = { code: v('id'), name: v('ten'), phone: v('dt'), addr: v('dc') };
+    const bad = Object.keys(o).filter(k => String(rec[k] ?? '').trim() !== o[k]);
+    $('nkCard').textContent = `Đã tạo: ${kh.name} (${kh.code})\nĐiện thoại: ${kh.phone}\nĐịa chỉ: ${kh.addr || 'chưa có'}` + (bad.length ? `\nKiểm tra lại, MISA trả về khác ở: ${bad.join(', ')}` : '\nĐã đọc lại từ MISA, các trường khớp.');
+    $('nkCard').hidden = $('nkAct').hidden = false; st.textContent = ''; $('nkForm').hidden = true; $('nk').scrollTop = 0; toast('✓ Đã thêm khách hàng ' + kh.name);
+    $('mpClear').click(); bar.textContent = `Vừa thêm: ${kh.name} (${kh.code}), ${kh.phone}. Bấm để xem hoặc tạo đơn.`; bar.hidden = false;
+  } catch (e) { st.textContent = 'Lỗi: ' + e.message }
+  b.disabled = false;
+};
+$('nkFill').onclick = () => { const i = MM.findIndex(m => m.id === kh.code); i < 0 ? $('nkOst').textContent = 'Không thấy khách trong danh sách, hãy tải lại.' : ($('nk').close(), mChon(i)) };
+$('nkOrder').onclick = async () => {
+  const st = $('nkOst'), b = $('nkOrder');
+  const items = SP.map(([c,n,u],i) => ({ product_code: c, description: n, unit: u, amount: +$('nkQ'+i).value, price: +$('nkP'+i).value })).filter(x => x.amount > 0);
+  if (!items.length || items.some(x => !(x.price > 0))) return st.textContent = 'Nhập số lượng và đơn giá.';
+  items.forEach(x => x.to_currency = x.total = x.amount * x.price);
+  const sum = items.reduce((s,x) => s + x.total, 0), now = new Date().toISOString(), no = 'DH-WEB-' + Date.now();
+  if (!confirm(`Tạo đơn ${sum.toLocaleString('vi-VN')} đ cho ${kh.name}?`)) return;
+  b.disabled = true; st.textContent = 'Đang tạo…';
+  try {
+    await send('order', [{ sale_order_no: no, sale_order_name: 'Đơn hàng ' + no, account_name: kh.name, phone: kh.phone, shipping_address: kh.addr, book_date: now, sale_order_date: now, sale_order_amount: sum, sale_order_amount_oc: sum, status: 'Chưa thực hiện', delivery_status: 'Chưa giao hàng', pay_status: 'Chưa thanh toán', revenue_status: 'Bản nháp', sale_order_product_mappings: items }], pass());
+    st.textContent = `Đã tạo ${no}. Mở MISA kiểm tra đơn đã gắn đúng khách.`; toast('✓ Đã tạo đơn hàng ' + no);
+  } catch (e) { st.textContent = 'Lỗi: ' + e.message + ' (kiểm tra trên MISA trước khi bấm lại)' }
+  b.disabled = false;
+};
+})();
+</script>
