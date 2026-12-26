@@ -1247,7 +1247,22 @@ $('nkOrder').onclick = async () => {
   if (!confirm(`Tạo đơn ${sum.toLocaleString('vi-VN')} đ cho ${kh.name}?` + (gifts.length ? `\n\nHàng tặng (0 đ): ${gifts.join(', ')}` : ''))) return;
   b.disabled = true; st.textContent = 'Đang tạo…';
   try {
-    await send('order', [{ form_layout: 'Mẫu tiêu chuẩn', sale_order_no: no, sale_order_name: 'Đơn hàng ' + no, account_name: kh.name, phone: kh.phone, shipping_address: kh.addr, book_date: now, sale_order_date: now, sale_order_amount: sum, sale_order_amount_oc: sum, status: 'Chưa thực hiện', delivery_status: 'Chưa giao hàng', pay_status: 'Chưa thanh toán', revenue_status: 'Bản nháp', sale_order_product_mappings: items }], pass());
+    const order = { form_layout: 'Mẫu tiêu chuẩn', sale_order_no: no, sale_order_name: 'Đơn hàng ' + no, phone: kh.phone, shipping_address: kh.addr, book_date: now, sale_order_date: now, sale_order_amount: sum, sale_order_amount_oc: sum, status: 'Chưa thực hiện', delivery_status: 'Chưa giao hàng', pay_status: 'Chưa thanh toán', revenue_status: 'Bản nháp', sale_order_product_mappings: items };
+    const mk = pass(), rec = (await mGetCode(kh.code, mk)).rec;
+    if (!rec) throw Error(`MISA chưa có khách mã ${kh.code}.`);
+    const notFound = e => /Không tồn tại[^}]*account_name/.test(e.message);
+    try { await send('order', [{ ...order, account_name: rec.account_name }], mk) }
+    catch (e) {
+      if (!notFound(e)) throw e; /* MISA từ chối nên chưa có đơn nào, thử lại bằng mã */
+      try { await send('order', [{ ...order, account_name: kh.code }], mk) }
+      catch (e2) {
+        if (!notFound(e2)) throw e2;
+        const r = await fetch('/api/misa-write?type=orders&page=1', { headers: { 'x-pass': mk } }), list = await r.json().catch(() => ({}));
+        let d = list.data ?? list; if (typeof d === 'string') { try { d = JSON.parse(d) } catch { } }
+        const sample = Object.entries((dsMang(d) || [])[0] || {}).filter(([k]) => /account|contact/i.test(k));
+        throw Error('MISA không nhận khách theo tên lẫn mã. Đơn mẫu trên MISA: ' + JSON.stringify(Object.fromEntries(sample)));
+      }
+    }
     st.textContent = `Đã tạo ${no}. Mở MISA kiểm tra đơn đã gắn đúng khách.`; toast('✓ Đã tạo đơn hàng ' + no);
   } catch (e) { st.textContent = 'Lỗi: ' + e.message + ' (kiểm tra trên MISA trước khi bấm lại)' }
   b.disabled = false;

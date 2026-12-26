@@ -35,8 +35,8 @@ module.exports = async (req, res) => {
     if (req.headers['x-pass'] !== process.env.APP_PASSWORD) return res.status(401).json({ error: 'Sai mật khẩu.' });
 
     // GET ?type=products&page=1  -> danh sách hàng hóa kèm giá
-    const list = req.method === 'GET' && req.query.type === 'products';
-    const path = list ? 'Products' : PATHS[req.query.type];
+    const list = req.method === 'GET' && ['products', 'orders'].includes(req.query.type);
+    const path = list ? (req.query.type === 'orders' ? 'SaleOrders' : 'Products') : PATHS[req.query.type];
     if (!list && (!(req.method === 'POST' || (req.method === 'PUT' && req.query.type === 'customer' && req.body?.[0]?.id)) || !path || !Array.isArray(req.body) || req.body.length !== 1)) return res.status(400).json({ error: 'Dữ liệu không hợp lệ.' });
 
     const token = await layToken();
