@@ -1133,7 +1133,7 @@ const total = () => {
   if (!chosen.length) $('nkCart').textContent = 'Chưa chọn món nào. Bấm + ở danh sách bên trái.';
   $('nkSum').textContent = `${chosen.length} món, tổng: ${money(sum)}`;
 };
-const find = () => { const q = mNb($('nkFind').value); [...$('nkRows').children].forEach(r => r.hidden = !mNb(r.dataset.text).includes(q)) };
+const find = () => { const q = mNb($('nkFind').value); [...$('nkRows').children].forEach(r => r.style.display = mNb(r.dataset.text).includes(q) ? 'flex' : 'none') };
 const paint = r => r.style.background = r.querySelector('.q').value > 0 ? '#eef1ff' : '';
 function render() {
   $('nkRows').replaceChildren(...SP.map(x => {
